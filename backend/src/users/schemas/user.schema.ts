@@ -1,11 +1,12 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+// Changed by Mohamed Hesham: ObjectId schema type (MongooseSchema.Types.ObjectId).
+import { HydratedDocument, Types, Schema as MongooseSchema } from 'mongoose';
 import { AccountStatus, ProviderType, Role } from '../../common/enums/index.js';
 
 @Schema({ _id: false })
 class AssignedProvider {
   @Prop({ enum: ProviderType, required: true }) type: ProviderType;
-  @Prop({ type: Types.ObjectId, required: true }) providerId: Types.ObjectId;
+  @Prop({ type: MongooseSchema.Types.ObjectId, required: true }) providerId: Types.ObjectId;
 }
 
 @Schema({ _id: false })

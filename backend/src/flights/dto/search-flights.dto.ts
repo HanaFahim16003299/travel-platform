@@ -103,11 +103,12 @@ export class SearchFlightsDto {
 
   @IsOptional()
   @ApiPropertyOptional({
-    enum: ['departureTime', 'price'],
+    enum: ['departureTime', 'price', 'duration'],
     default: 'departureTime',
   })
-  @IsIn(['departureTime', 'price'])
-  sortBy: 'departureTime' | 'price' = 'departureTime';
+  // Changed by Mohamed Hesham: FLT-15
+  @IsIn(['departureTime', 'price', 'duration'])
+  sortBy: 'departureTime' | 'price' | 'duration' = 'departureTime';
 
   @IsOptional()
   @ApiPropertyOptional({ enum: ['asc', 'desc'], default: 'asc' })

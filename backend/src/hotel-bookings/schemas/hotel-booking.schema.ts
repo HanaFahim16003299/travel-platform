@@ -1,6 +1,9 @@
+// Changed by Mohamed Hesham: PAY-04
+import { PLATFORM_CURRENCY } from '../../common/constants/currency.js';
 
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Types } from 'mongoose';
+// Changed by Mohamed Hesham: ObjectId schema type (MongooseSchema.Types.ObjectId).
+import { Types, Schema as MongooseSchema } from 'mongoose';
 import type { HydratedDocument } from 'mongoose';
 import {
   HotelPoliciesSchema,
@@ -22,7 +25,7 @@ export type HotelBookingDocument =
 @Schema({ _id: false })
 export class BookedRoom {
   @Prop({
-    type: Types.ObjectId,
+    type: MongooseSchema.Types.ObjectId,
     ref: 'Room',
     required: true,
   })
@@ -33,6 +36,13 @@ export class BookedRoom {
 
   @Prop({ required: true, min: 0 })
   pricePerNight: number;
+
+  // Added by Mohamed Hesham: HTL-16. Defaults keep older bookings saveable.
+  @Prop({ type: Number, default: 0, min: 0 })
+  adults: number;
+
+  @Prop({ type: [Number], default: [] })
+  childrenAges: number[];
 }
 
 export const BookedRoomSchema =
@@ -46,7 +56,7 @@ export const BookedRoomSchema =
 export class HotelBooking {
   // Booking owner
   @Prop({
-    type: Types.ObjectId,
+    type: MongooseSchema.Types.ObjectId,
     ref: 'User',
     required: true,
   })
@@ -54,7 +64,7 @@ export class HotelBooking {
 
   // Selected hotel
   @Prop({
-    type: Types.ObjectId,
+    type: MongooseSchema.Types.ObjectId,
     ref: 'Hotel',
     required: true,
   })
@@ -90,7 +100,8 @@ export class HotelBooking {
 
   @Prop({
     required: true,
-    default: 'USD',
+    // Changed by Mohamed Hesham: PAY-04
+    default: PLATFORM_CURRENCY,
     uppercase: true,
     trim: true,
   })
@@ -118,7 +129,7 @@ export class HotelBooking {
 
   // Payment integration
   @Prop({
-    type: Types.ObjectId,
+    type: MongooseSchema.Types.ObjectId,
     ref: 'Payment',
     default: null,
   })

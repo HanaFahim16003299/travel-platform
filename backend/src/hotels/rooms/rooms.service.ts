@@ -23,6 +23,8 @@ import { QueryFreeRoomsDto } from '../dto/query-free-rooms.dto.js';
 import { AvailabilityService } from '../availability/availability.service.js';
 import { getNightsBetween } from '../utils/date-range.util.js';
 import { buildMeta } from '../../common/utils/pagination.js';
+// Added by Mohamed Hesham: HTL-05, HTL-06.
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 
 @Injectable()
 export class RoomsService {
@@ -55,6 +57,31 @@ export class RoomsService {
       }
       throw err;
     }
+  }
+
+  // Added by Mohamed Hesham: HTL-05, HTL-06, the moderator needs every room,
+  // inactive ones included, to edit, reactivate or delete it.
+  async listRooms(hotelId: string, query: PaginationQueryDto) {
+    if (!isValidObjectId(hotelId)) throw new BadRequestException('Invalid id');
+
+    const hotel = await this.hotelModel.exists({
+      _id: hotelId,
+      isActive: true,
+    });
+    if (!hotel) throw new NotFoundException('Hotel not found');
+
+    const { page, limit } = query;
+    const [data, total] = await Promise.all([
+      this.roomModel
+        .find({ hotelId })
+        .sort({ name: 1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      this.roomModel.countDocuments({ hotelId }),
+    ]);
+
+    return { data, meta: buildMeta(total, page, limit) };
   }
 
   // HTL-15: rooms free for every night of the stay, with total stay price

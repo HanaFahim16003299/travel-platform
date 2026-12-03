@@ -18,6 +18,7 @@ describe('FlightsService', () => {
     flightModel as unknown as Model<FlightDocument>,
     airlineModel as unknown as Model<AirlineDocument>,
     {} as never,
+    { airportsExist: vi.fn().mockResolvedValue(true) } as never,
   );
   const departureAirportId = '507f1f77bcf86cd799439011';
   const arrivalAirportId = '507f1f77bcf86cd799439012';

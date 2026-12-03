@@ -27,7 +27,14 @@ describe('JwtAuthGuard (ACC-07a, ACC-13)', () => {
     };
     const guard = new JwtAuthGuard(jwt as never, users as never);
     const req: Record<string, unknown> = { cookies: { access_token: 'token' } };
-    const ctx = { switchToHttp: () => ({ getRequest: () => req }) } as never;
+    // Changed by Mohamed Hesham: ACC-06 - the guard now renews the session cookies.
+    Object.assign(jwt, { sign: vi.fn().mockReturnValue('renewed') });
+    const ctx = {
+      switchToHttp: () => ({
+        getRequest: () => req,
+        getResponse: () => ({ cookie: vi.fn() }),
+      }),
+    } as never;
 
     await guard.canActivate(ctx);
 

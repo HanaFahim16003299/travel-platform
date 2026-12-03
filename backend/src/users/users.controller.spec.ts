@@ -17,6 +17,10 @@ vi.mock('./schemas/user.schema.js', () => ({
 vi.mock('../flight-bookings/flight-bookings.service.js', () => ({
   FlightBookingsService: class {},
 }));
+// Changed by Mohamed Hesham: ACC-12
+vi.mock('../hotel-bookings/hotel-bookings.service.js', () => ({
+  HotelBookingsService: class {},
+}));
 
 describe('UsersController.deactivate (ACC-12)', () => {
   const me = { id: 'u1', email: 'u@test.com', role: 'user' } as never;
@@ -24,10 +28,17 @@ describe('UsersController.deactivate (ACC-12)', () => {
   let user: Record<string, unknown> & { save: ReturnType<typeof vi.fn> };
   let flightBookings: {
     hasUpcomingConfirmedBookings: ReturnType<typeof vi.fn>;
+    hasActiveHold: ReturnType<typeof vi.fn>;
+  };
+  // Changed by Mohamed Hesham: ACC-12
+  let hotelBookings: {
+    hasUpcomingConfirmedBookings: ReturnType<typeof vi.fn>;
+    hasActiveHold: ReturnType<typeof vi.fn>;
   };
   let controller: UsersController;
 
   beforeEach(() => {
+    hotelBookings = { hasUpcomingConfirmedBookings: vi.fn(), hasActiveHold: vi.fn() };
     user = {
       passwordHash: bcrypt.hashSync('Secret123', 4),
       status: AccountStatus.Active,
@@ -39,17 +50,39 @@ describe('UsersController.deactivate (ACC-12)', () => {
         .fn()
         .mockReturnValue({ select: vi.fn().mockResolvedValue(user) }),
     };
-    flightBookings = { hasUpcomingConfirmedBookings: vi.fn() };
+    flightBookings = { hasUpcomingConfirmedBookings: vi.fn(), hasActiveHold: vi.fn() };
     // Changed by Mohamed Hesham: ACC-09 - controller now also takes ReferenceDataService.
     controller = new UsersController(
       users as never,
       flightBookings as never,
       {} as never,
+      hotelBookings as never,
     );
   });
 
   it('refuses with 409 while the user has upcoming confirmed flight bookings', async () => {
     flightBookings.hasUpcomingConfirmedBookings.mockResolvedValue(true);
+
+    await expect(
+      controller.deactivate(me, { password: 'Secret123' }, res as never),
+    ).rejects.toThrow(ConflictException);
+    expect(user.save).not.toHaveBeenCalled();
+  });
+
+  // Added by Mohamed Hesham: ACC-12
+  it('refuses with 409 while the user has an upcoming confirmed hotel stay', async () => {
+    flightBookings.hasUpcomingConfirmedBookings.mockResolvedValue(false);
+    hotelBookings.hasUpcomingConfirmedBookings.mockResolvedValue(true);
+
+    await expect(
+      controller.deactivate(me, { password: 'Secret123' }, res as never),
+    ).rejects.toThrow(ConflictException);
+    expect(user.save).not.toHaveBeenCalled();
+  });
+
+  // Added by Mohamed Hesham: ACC-12 - a hold being paid could still become Confirmed.
+  it.each(['flight', 'hotel'])('refuses while a %s booking is held for payment', async (kind) => {
+    (kind === 'flight' ? flightBookings : hotelBookings).hasActiveHold.mockResolvedValue(true);
 
     await expect(
       controller.deactivate(me, { password: 'Secret123' }, res as never),
@@ -87,6 +120,7 @@ describe('UsersController.update (ACC-09)', () => {
       users as never,
       {} as never,
       referenceData as never,
+      {} as never,
     );
   });
 

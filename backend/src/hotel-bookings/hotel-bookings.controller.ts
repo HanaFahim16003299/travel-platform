@@ -25,9 +25,8 @@ import type { AuthUser } from '../auth/decorators.js';
 
 import { Role } from '../common/enums/index.js';
 
-import {
-  PaginationQueryDto,
-} from '../common/dto/pagination-query.dto.js';
+// Changed by Mohamed Hesham: HTL-20.
+import { QueryMyHotelBookingsDto } from './dto/query-my-hotel-bookings.dto.js';
 
 @ApiTags('Hotel Bookings')
 @Controller('hotel-bookings')
@@ -50,7 +49,7 @@ export class HotelBookingsController {
   @ApiOperation({ summary: 'List my hotel bookings' })
   findAll(
     @CurrentUser() user: AuthUser,
-    @Query() query: PaginationQueryDto,
+    @Query() query: QueryMyHotelBookingsDto,
   ) {
     return this.hotelBookingsService.findAll(user.id, query);
   }
@@ -64,9 +63,19 @@ export class HotelBookingsController {
     return this.hotelBookingsService.findOne(user.id, id);
   }
 
+  // Added by Mohamed Hesham: HTL-21.
+  @Get(':id/cancellation-quote')
+  @ApiOperation({ summary: 'Show the refund before cancelling (HTL-21)' })
+  cancellationQuote(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+  ) {
+    return this.hotelBookingsService.cancellationQuote(user.id, id);
+  }
+
   @Post(':id/cancel')
 @ApiOperation({
-  summary: 'Cancel a hotel booking (refund per hotel policy if paid)',
+  summary: 'Cancel a confirmed hotel booking (refund per hotel policy)',
 })  cancel(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,

@@ -13,6 +13,9 @@ import { OptionalJwtAuthGuard } from './optional-jwt-auth.guard.js';
 import { BlogIntegrations } from './blog-integrations.js';
 import { ReportsController } from './reports.controller.js';
 import { ReportsService } from './reports.service.js';
+// Added by Mohamed Hesham: GEN-09, GEN-10
+import { ReviewsModule } from '../reviews/reviews.module.js';
+import { ItineraryReportTarget } from './itinerary-report-target.service.js';
 import { TagsController } from './tags.controller.js';
 import { Comment, CommentSchema } from './schemas/comment.schema.js';
 import { ContentReport, ContentReportSchema } from './schemas/content-report.schema.js';
@@ -29,6 +32,8 @@ import { Post, PostSchema } from './schemas/post.schema.js';
     ]),
     // Changed by Mohamed Hesham: BLG-12
     ItinerariesModule,
+    // Changed by Mohamed Hesham: GEN-09, GEN-10
+    ReviewsModule,
   ],
   controllers: [
     AdminModerationController,
@@ -44,6 +49,7 @@ import { Post, PostSchema } from './schemas/post.schema.js';
     CommentsService,
     LikesService,
     ReportsService,
+    ItineraryReportTarget,
     BlogIntegrations,
     OptionalJwtAuthGuard,
   ],

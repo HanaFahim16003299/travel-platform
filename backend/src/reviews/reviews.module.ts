@@ -17,6 +17,8 @@ import {
 
 import { ReviewsController } from './reviews.controller.js';
 import { ReviewsService } from './reviews.service.js';
+// Added by Mohamed Hesham: GEN-10
+import { ReviewModerationService } from './review-moderation.service.js';
 
 @Module({
   imports: [
@@ -33,10 +35,12 @@ import { ReviewsService } from './reviews.service.js';
 
   controllers: [ReviewsController],
 
-  providers: [ReviewsService],
+  providers: [ReviewsService, ReviewModerationService],
 
   exports: [
     ReviewsService,
+    // Added by Mohamed Hesham: GEN-09, GEN-10
+    ReviewModerationService,
     MongooseModule,
   ],
 })

@@ -7,7 +7,6 @@ import {
   IsString,
   Min,
   Max,
-  MinLength,
   MaxLength,
 } from 'class-validator';
 
@@ -27,7 +26,6 @@ export class UpdateReviewDto {
 
   @ApiPropertyOptional({
     example: 'Very good hotel, but breakfast could improve.',
-    minLength: 1,
     maxLength: 1000,
   })
   @ValidateIf((_, value) => value !== undefined)
@@ -35,7 +33,7 @@ export class UpdateReviewDto {
     typeof value === 'string' ? value.trim() : value,
   )
   @IsString()
-  @MinLength(1)
+  // Changed by Mohamed Hesham: HTL-23, an empty string removes the review text.
   @MaxLength(1000)
   comment?: string;
 }

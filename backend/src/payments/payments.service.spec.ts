@@ -317,6 +317,30 @@ describe('PaymentsService & RefundsService', () => {
     expect(hotelExpireIfDueMock).toHaveBeenCalledWith(BOOKING_ID);
   });
 
+  // Added by Mohamed Hesham: PAY-01
+  it('PAY-01: cancels every unpaid PaymentIntent of an expired hold, even a failed attempt', async () => {
+    const failed = {
+      stripePaymentIntentId: 'pi_failed',
+      status: PaymentStatus.Failed,
+      save: vi.fn().mockResolvedValue(undefined),
+    };
+    paymentModel.find = vi.fn().mockResolvedValue([failed]);
+
+    await paymentsService.cancelPendingPaymentForBooking(
+      BookingType.Hotel,
+      BOOKING_ID,
+    );
+
+    expect(paymentModel.find.mock.calls[0][0].status.$in).toEqual([
+      PaymentStatus.Pending,
+      PaymentStatus.Processing,
+      PaymentStatus.Failed,
+    ]);
+    expect(stripeMock.paymentIntents.cancel).toHaveBeenCalledWith('pi_failed');
+    expect(failed.status).toBe(PaymentStatus.Cancelled);
+    expect(failed.save).toHaveBeenCalled();
+  });
+
   it('PAY-03: processes a refund and updates Payment status', async () => {
     const paymentSave = vi.fn().mockResolvedValue(undefined);
     const paymentDoc = {

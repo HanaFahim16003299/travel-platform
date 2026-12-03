@@ -6,6 +6,9 @@ export enum PostStatus {
 export enum ReportTargetType {
   Post = 'post',
   Comment = 'comment',
+  // Added by Mohamed Hesham: GEN-09
+  Review = 'review',
+  Itinerary = 'itinerary',
 }
 
 export enum ReportStatus {

@@ -15,6 +15,8 @@ import { RoomsService } from './rooms.service.js';
 import { CreateRoomDto } from '../dto/create-room.dto.js';
 import { UpdateRoomDto } from '../dto/update-room.dto.js';
 import { QueryFreeRoomsDto } from '../dto/query-free-rooms.dto.js';
+// Added by Mohamed Hesham: HTL-05, HTL-06.
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 @ApiTags('Hotel Rooms')
 @Controller('hotels/:hotelId/rooms')
 export class RoomsController {
@@ -25,6 +27,18 @@ export class RoomsController {
   @ApiOperation({ summary: 'Create a new room for a specific hotel' })
   create(@Param('hotelId') hotelId: string, @Body() dto: CreateRoomDto) {
     return this.roomsService.createRoom(hotelId, dto);
+  }
+
+  // Added by Mohamed Hesham: HTL-05, HTL-06.
+  @Get()
+  @ProviderScope(ProviderType.Hotel, 'hotelId')
+  @Auth(Role.HotelModerator)
+  @ApiOperation({ summary: "List all of a hotel's rooms, inactive included" })
+  findAll(
+    @Param('hotelId') hotelId: string,
+    @Query() query: PaginationQueryDto,
+  ) {
+    return this.roomsService.listRooms(hotelId, query);
   }
 
   // public: no @Auth / @ProviderScope

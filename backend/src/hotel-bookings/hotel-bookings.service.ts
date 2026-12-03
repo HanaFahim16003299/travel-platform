@@ -1,3 +1,5 @@
+// Changed by Mohamed Hesham: PAY-04
+import { PLATFORM_CURRENCY } from '../common/constants/currency.js';
 import { randomBytes } from 'node:crypto';
 import {
   Injectable,
@@ -6,6 +8,7 @@ import {
   ConflictException,
   ForbiddenException,
   InternalServerErrorException,
+  Logger,
   OnModuleInit,
   Optional,
 } from '@nestjs/common';
@@ -50,9 +53,23 @@ import {
 } from '../hotels/utils/date-range.util.js';
 
 import { CreateHotelBookingDto } from './dto/create-hotel-booking.dto.js';
+// Added by Mohamed Hesham: HTL-16.
+import {
+  assertHasAdult,
+  assertWithinOccupancy,
+  guestCount,
+} from './domain/room-guests.js';
+// Added by Mohamed Hesham: HTL-18.
+import { HOTEL_HOLD_MINUTES } from './constants.js';
 import { BookingStatus } from './enums/booking-status.enum.js';
 
-import { PaginationQueryDto } from '../common/dto/pagination-query.dto.js';
+// Changed by Mohamed Hesham: HTL-20.
+import { QueryMyHotelBookingsDto } from './dto/query-my-hotel-bookings.dto.js';
+import { BOOKING_GROUPS } from './domain/booking-groups.js';
+// Added by Mohamed Hesham: HTL-21.
+import { assertCancellable, computeRefund } from './domain/cancellation.js';
+// Added by Mohamed Hesham: HTL-17, GEN-01.
+import { HotelBookingNotifier } from './hotel-booking-notifier.service.js';
 import { buildMeta } from '../common/utils/pagination.js';
 
 // Added by Mohamed Hesham: booking reference (HTL-17): 6 characters, no 0/O or 1/I so it is easy to read out loud.
@@ -62,8 +79,8 @@ const MAX_REFERENCE_ATTEMPTS = 5;
 
 @Injectable()
 export class HotelBookingsService implements OnModuleInit {
-  // Placeholder until confirmed against Excel requirements
-  private readonly holdDurationMinutes = 15;
+  // Added by Mohamed Hesham: HTL-18.
+  private readonly logger = new Logger(HotelBookingsService.name);
 
   constructor(
     @InjectModel(HotelBooking.name)
@@ -81,6 +98,9 @@ export class HotelBookingsService implements OnModuleInit {
 
     @InjectConnection()
     private readonly connection: Connection,
+
+    // Added by Mohamed Hesham: HTL-17, GEN-01.
+    private readonly notifier: HotelBookingNotifier,
 
     @Optional() private readonly paymentsService?: PaymentsService,
     @Optional() private readonly refundsService?: RefundsService,
@@ -123,16 +143,20 @@ export class HotelBookingsService implements OnModuleInit {
     assertNotInPast(nights[0]);
 
     // Validate selected rooms
-    if (!Array.isArray(dto.roomIds) || dto.roomIds.length === 0) {
+    // Changed by Mohamed Hesham: HTL-16, guests are assigned per room.
+    if (!Array.isArray(dto.rooms) || dto.rooms.length === 0) {
       throw new BadRequestException(
         'At least one room must be selected',
       );
     }
 
     // Validate and normalize room IDs
-    const roomIds = dto.roomIds.map((id) =>
-      this.validateId(id, 'room'),
-    );
+    const selections = dto.rooms.map((selection) => ({
+      roomId: this.validateId(selection.roomId, 'room'),
+      adults: selection.adults,
+      childrenAges: selection.childrenAges,
+    }));
+    const roomIds = selections.map((selection) => selection.roomId);
 
     // Prevent duplicate room selection
     if (new Set(roomIds).size !== roomIds.length) {
@@ -141,12 +165,7 @@ export class HotelBookingsService implements OnModuleInit {
       );
     }
 
-    // Validate number of guests
-    if (!Number.isInteger(dto.guests) || dto.guests < 1) {
-      throw new BadRequestException(
-        'Number of guests must be a positive integer',
-      );
-    }
+    assertHasAdult(selections);
 
     const session = await this.connection.startSession();
 
@@ -182,18 +201,8 @@ export class HotelBookingsService implements OnModuleInit {
           );
         }
 
-        // Calculate total room capacity
-        const totalCapacity = rooms.reduce(
-          (sum, room) =>
-            sum + room.maxAdults + room.maxChildren,
-          0,
-        );
-
-        if (dto.guests > totalCapacity) {
-          throw new BadRequestException(
-            'Selected rooms do not have enough capacity',
-          );
-        }
+        // Changed by Mohamed Hesham: HTL-16, each room has its own limit.
+        assertWithinOccupancy(selections, rooms);
 
         // Calculate total price using integer cents
         const nightlyPriceInCents = rooms.reduce(
@@ -219,7 +228,8 @@ export class HotelBookingsService implements OnModuleInit {
         // Calculate booking expiration deadline
         const expiresAt = new Date(
           Date.now() +
-            this.holdDurationMinutes * 60 * 1000,
+            // Changed by Mohamed Hesham: HTL-18, 10-minute hold.
+            HOTEL_HOLD_MINUTES * 60 * 1000,
         );
 
         // Construct booking document
@@ -228,19 +238,28 @@ export class HotelBookingsService implements OnModuleInit {
           userId: userObjectId,
           hotelId,
 
-          rooms: rooms.map((room) => ({
-            roomId: room._id,
-            roomName: room.name,
-            pricePerNight: room.pricePerNight,
-          })),
+          // Changed by Mohamed Hesham: HTL-16.
+          rooms: rooms.map((room) => {
+            const selection = selections.find(
+              (s) => s.roomId === String(room._id),
+            );
+            return {
+              roomId: room._id,
+              roomName: room.name,
+              pricePerNight: room.pricePerNight,
+              adults: selection?.adults ?? 0,
+              childrenAges: selection?.childrenAges ?? [],
+            };
+          }),
 
           checkIn,
           checkOut,
           nights: nights.length,
-          guests: dto.guests,
+          guests: selections.reduce((sum, s) => sum + guestCount(s), 0),
 
           totalPrice,
-          currency: 'USD',
+          // Changed by Mohamed Hesham: PAY-04
+          currency: PLATFORM_CURRENCY,
 
           policies: hotel.policies,
 
@@ -305,7 +324,7 @@ export class HotelBookingsService implements OnModuleInit {
 
   async findAll(
     userId: string,
-    query: PaginationQueryDto,
+    query: QueryMyHotelBookingsDto,
   ) {
     const userObjectId = this.validateId(userId, 'user');
 
@@ -314,6 +333,7 @@ export class HotelBookingsService implements OnModuleInit {
       limit = 10,
       sort,
       order,
+      group,
     } = query;
 
     // Validate pagination
@@ -350,15 +370,19 @@ export class HotelBookingsService implements OnModuleInit {
       );
     }
 
-    const sortField = sort ?? 'createdAt';
+    // Changed by Mohamed Hesham: HTL-20, upcoming stays come nearest first.
+    const nearestFirst = !sort && group === 'upcoming';
+    const sortField = sort ?? (nearestFirst ? 'checkIn' : 'createdAt');
 
     const direction: 1 | -1 = sort
-    ? (order === 'asc' ? 1 : -1)
-    : -1;
+      ? (order === 'asc' ? 1 : -1)
+      : nearestFirst ? 1 : -1;
 
     // Only retrieve bookings belonging to this user
+    // Changed by Mohamed Hesham: HTL-20, optional group filter.
     const filter = {
       userId: userObjectId,
+      ...(group && { status: { $in: BOOKING_GROUPS[group] } }),
     };
 
     const [data, total] = await Promise.all([
@@ -412,6 +436,27 @@ export class HotelBookingsService implements OnModuleInit {
     }
 
     return booking;
+  }
+
+  // Added by Mohamed Hesham: HTL-21, the refund shown before the user confirms.
+  async cancellationQuote(userId: string, bookingId: string) {
+    const booking = await this.bookingModel.findOne({
+      _id: this.validateId(bookingId, 'booking'),
+      userId: this.validateId(userId, 'user'),
+    });
+    if (!booking) {
+      throw new NotFoundException('Booking not found');
+    }
+
+    const now = new Date();
+    assertCancellable(booking, now);
+
+    return {
+      bookingId: String(booking._id),
+      totalPrice: booking.totalPrice,
+      currency: booking.currency,
+      ...computeRefund(booking, now),
+    };
   }
 
   // ==========================================
@@ -474,56 +519,10 @@ export class HotelBookingsService implements OnModuleInit {
           };
         }
 
-        // Expired bookings cannot be cancelled
-        if (booking.status === BookingStatus.Expired) {
-          throw new BadRequestException(
-            'Expired bookings cannot be cancelled',
-          );
-        }
-
-        // Only pending and confirmed bookings are eligible
-        if (
-          booking.status !== BookingStatus.PendingPayment &&
-          booking.status !== BookingStatus.Confirmed
-        ) {
-          throw new BadRequestException(
-            'This booking cannot be cancelled',
-          );
-        }
-
+        // Changed by Mohamed Hesham: HTL-21, same rules as the quote.
         const now = new Date();
-
-        // Prevent cancellation after the stay starts
-        // Exact cutoff must follow the Excel requirements
-        if (now >= booking.checkIn) {
-          throw new BadRequestException(
-            'Bookings cannot be cancelled after check-in',
-          );
-        }
-
-        const wasConfirmed =
-          booking.status === BookingStatus.Confirmed;
-
-        let refundAmount = 0;
-        let refundPercent = 0;
-
-        // Calculate refund for confirmed bookings
-        if (wasConfirmed) {
-          refundPercent = this.calculateRefundPercent(
-            booking,
-            now,
-          );
-
-          const totalPriceInCents = Math.round(
-            booking.totalPrice * 100,
-          );
-
-          const refundInCents = Math.round(
-            (totalPriceInCents * refundPercent) / 100,
-          );
-
-          refundAmount = refundInCents / 100;
-        }
+        assertCancellable(booking, now);
+        const { refundPercent, refundAmount } = computeRefund(booking, now);
 
         // Update booking status
         booking.status = BookingStatus.Cancelled;
@@ -577,6 +576,11 @@ export class HotelBookingsService implements OnModuleInit {
       await session.endSession();
     }
 
+    // Added by Mohamed Hesham: GEN-01, sent for every cancellation, refund or not.
+    if (result.message === 'Booking cancelled successfully') {
+      await this.notifier.cancelled(result.booking);
+    }
+
     if (
       result.refund.required &&
       result.message === 'Booking cancelled successfully' &&
@@ -623,9 +627,14 @@ export class HotelBookingsService implements OnModuleInit {
     );
 
     const session = await this.connection.startSession();
+    // Added by Mohamed Hesham: HTL-17, notify only when this call confirms.
+    let newlyConfirmed = false;
+    let confirmed: HotelBookingDocument;
 
     try {
-      return await session.withTransaction(async () => {
+      confirmed = await session.withTransaction(async () => {
+        newlyConfirmed = false;
+
         const booking = await this.bookingModel
           .findById(bookingObjectId)
           .session(session);
@@ -705,11 +714,19 @@ export class HotelBookingsService implements OnModuleInit {
           booking.paymentId = new Types.ObjectId(paymentId);
         }
 
+        newlyConfirmed = true;
         return await booking.save({ session });
       });
     } finally {
       await session.endSession();
     }
+
+    // Sent after the commit, so a rolled back confirmation sends nothing.
+    if (newlyConfirmed) {
+      await this.notifier.confirmed(confirmed);
+    }
+
+    return confirmed;
   }
 
   // ==========================================
@@ -791,6 +808,60 @@ export class HotelBookingsService implements OnModuleInit {
     );
 
     return expiredBooking;
+  }
+
+  // Added by Mohamed Hesham: HTL-18, called every minute by the scheduler.
+  async expireStaleHolds() {
+    const stale = await this.bookingModel
+      .find({
+        status: BookingStatus.PendingPayment,
+        expiresAt: { $lte: new Date() },
+      })
+      .select('_id')
+      .lean();
+
+    for (const { _id } of stale) {
+      try {
+        await this.expireBooking(String(_id));
+      } catch (error) {
+        // One failure must not keep the other rooms held.
+        this.logger.warn(
+          `Could not expire hotel booking ${String(_id)}: ${String(error)}`,
+        );
+      }
+    }
+  }
+
+  // Added by Mohamed Hesham: ACC-12 - a confirmed stay that has not checked out yet.
+  // Added by Mohamed Hesham: ACC-12 - an unexpired hold may still be paid.
+  async hasActiveHold(userId: string) {
+    return !!(await this.bookingModel.exists({
+      userId: new Types.ObjectId(userId),
+      status: BookingStatus.PendingPayment,
+      expiresAt: { $gt: new Date() },
+    }));
+  }
+
+  async hasUpcomingConfirmedBookings(userId: string) {
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    return !!(await this.bookingModel.exists({
+      userId: new Types.ObjectId(userId),
+      status: BookingStatus.Confirmed,
+      checkOut: { $gte: today },
+    }));
+  }
+
+  // Added by Mohamed Hesham: HTL-23, GEN-11, called hourly by the scheduler.
+  async completePastStays() {
+    // Check-out is stored as UTC midnight, so it has passed from the next day on.
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+
+    await this.bookingModel.updateMany(
+      { status: BookingStatus.Confirmed, checkOut: { $lt: today } },
+      { $set: { status: BookingStatus.Completed } },
+    );
   }
 
   // ==========================================
@@ -896,58 +967,6 @@ export class HotelBookingsService implements OnModuleInit {
     throw new InternalServerErrorException(
       'Could not generate a booking reference',
     );
-  }
-
-  // ==========================================
-  // HELPER: CALCULATE REFUND PERCENTAGE
-  // ==========================================
-
-  private calculateRefundPercent(
-    booking: HotelBookingDocument,
-    cancellationDate: Date,
-  ): number {
-    const millisecondsPerDay =
-      24 * 60 * 60 * 1000;
-
-    // Calculate complete days before check-in
-    const daysBeforeCheckIn = Math.floor(
-      (
-        booking.checkIn.getTime() -
-        cancellationDate.getTime()
-      ) / millisecondsPerDay,
-    );
-
-    // Use original policies stored in booking
-    const tiers =
-      booking.policies?.cancellationTiers ?? [];
-
-    // Sort cancellation tiers from highest to lowest
-    const sortedTiers = [...tiers].sort(
-      (a, b) =>
-        b.daysBeforeCheckIn - a.daysBeforeCheckIn,
-    );
-
-    // Find the applicable cancellation tier
-    const applicableTier = sortedTiers.find(
-      (tier) =>
-        daysBeforeCheckIn >= tier.daysBeforeCheckIn,
-    );
-
-    const refundPercent =
-      applicableTier?.refundPercent ?? 0;
-
-    // Protect against invalid cancellation policy values
-    if (
-      !Number.isFinite(refundPercent) ||
-      refundPercent < 0 ||
-      refundPercent > 100
-    ) {
-      throw new ConflictException(
-        'Invalid cancellation policy refund percentage',
-      );
-    }
-
-    return refundPercent;
   }
 
   // ==========================================

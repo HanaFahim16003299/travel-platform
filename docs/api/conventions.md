@@ -7,8 +7,8 @@ Shared rules that every module follows. Interactive documentation: `http://local
 - Requests and responses are JSON. Unknown fields in a request body are rejected with 400.
 
 ## Authentication and roles
-- `POST /api/auth/login` sets an `access_token` cookie (httpOnly). The session expires after `JWT_EXPIRES_MINUTES` minutes (30).
-- Send the cookie with every request (`credentials: 'include'` in the browser).
+- `POST /api/auth/login` sets `access_token` and `refresh_token` cookies (httpOnly, Secure, SameSite=Lax). Every authenticated request renews them; the session expires after `JWT_EXPIRES_MINUTES` minutes (30) without one. Logout revokes the tokens on the server.
+- Send the cookies with every request (`credentials: 'include'` in the browser).
 - Roles: `user`, `admin`, `airline_moderator`, `hotel_moderator`.
 - No cookie or an expired one: 401. Wrong role: 403.
 

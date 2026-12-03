@@ -21,6 +21,8 @@ import { ListPostsQueryDto } from './dto/list-posts-query.dto.js';
 import { UpdatePostDto } from './dto/update-post.dto.js';
 import { Post, PostDocument } from './schemas/post.schema.js';
 import type { PostImage } from './schemas/post.schema.js';
+// Added by Mohamed Hesham: BLG-06
+import { Like, LikeDocument } from './schemas/like.schema.js';
 import { PublicItinerariesService } from '../itineraries/public/public-itineraries.service.js';
 
 function escapeRegex(value: string) {
@@ -39,6 +41,8 @@ export class BlogService {
     private readonly uploads: UploadsService,
     // Changed by Mohamed Hesham: BLG-12
     private readonly publicItineraries: PublicItinerariesService,
+    // Added by Mohamed Hesham: BLG-06
+    @InjectModel(Like.name) private readonly likes: Model<LikeDocument>,
   ) {}
 
   // BLG-01, BLG-08
@@ -240,6 +244,8 @@ export class BlogService {
       status: post.status,
       hidden: post.hidden,
       likeCount: post.likeCount,
+      // Added by Mohamed Hesham: BLG-06 - lets the UI offer like or unlike.
+      likedByMe: await this.isLikedBy(post._id, viewer),
       commentCount: post.commentCount,
       createdAt: post.createdAt,
       updatedAt: post.updatedAt,
@@ -247,6 +253,15 @@ export class BlogService {
         ? { id: String(author._id), firstName: author.firstName, lastName: author.lastName }
         : null,
     };
+  }
+
+  // Added by Mohamed Hesham: BLG-06
+  private async isLikedBy(postId: Types.ObjectId, viewer?: AuthUser) {
+    if (!viewer) return false;
+    return !!(await this.likes.exists({
+      userId: new Types.ObjectId(viewer.id),
+      postId,
+    }));
   }
 
   // BLG-04, BLG-08

@@ -12,11 +12,13 @@ import type { Response } from 'express';
 import type { AuthUser } from '../auth/decorators.js';
 import { Role } from '../common/enums/index.js';
 import { buildMeta } from '../common/utils/pagination.js';
+import { PLATFORM_CURRENCY } from '../common/constants/currency.js';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto.js';
 import {
   Airline,
   AirlineDocument,
 } from '../airlines/schemas/airline.schema.js';
+import { ReferenceDataService } from '../reference-data/reference-data.service.js';
 import { CreateFlightDto } from './dto/create-flight.dto.js';
 import { UpdateFlightDto } from './dto/update-flight.dto.js';
 import { CreateCabinDto } from './dto/create-cabin.dto.js';
@@ -43,6 +45,11 @@ import {
   FlightDocument,
   FlightStatus,
 } from './schemas/flight.schema.js';
+import {
+  airportTimeToUtc,
+  localDateOf,
+  localDateTimeOf,
+} from './domain/airport-time.js';
 
 @Injectable()
 export class FlightsService {
@@ -54,6 +61,8 @@ export class FlightsService {
     // Typed FlightBooking model instead of reading 'flightbookings' by name (review D2/A4).
     @InjectModel(FlightBooking.name)
     private readonly bookingModel: Model<FlightBookingDocument>,
+    // Added by Mohamed Hesham: FLT-02 - the seeded airport list.
+    private readonly referenceData: ReferenceDataService,
     // FLT-06: lets flight bookings react to a cancelled flight. Joumana Hozayen (review A3).
     @Optional()
     private readonly cancellationHooks?: FlightCancellationHooks,
@@ -63,13 +72,33 @@ export class FlightsService {
     const airline = await this.airlineForModerator(dto.airlineId, user);
     if (!airline.isActive)
       throw new ConflictException('Cannot add flights to an inactive airline');
+    this.validateCabinClasses(dto.cabins.map(({ cabinClass }) => cabinClass));
+    // Added by Mohamed Hesham: FLT-02
+    await this.assertListedAirports([
+      dto.departureAirportId,
+      dto.arrivalAirportId,
+    ]);
+    // Changed by Mohamed Hesham: FLT-03
+    const departureZone = await this.airportTimeZone(dto.departureAirportId);
+    const departureTime = airportTimeToUtc(dto.departureTime, departureZone);
+    const arrivalTime = airportTimeToUtc(
+      dto.arrivalTime,
+      await this.airportTimeZone(dto.arrivalAirportId),
+    );
     this.validateRouteAndTimes(
       dto.departureAirportId,
       dto.arrivalAirportId,
-      dto.departureTime,
-      dto.arrivalTime,
+      departureTime,
+      arrivalTime,
     );
-    this.validateCabinClasses(dto.cabins.map(({ cabinClass }) => cabinClass));
+    this.assertFutureDeparture(departureTime);
+    const departureDate = localDateOf(departureTime, departureZone);
+    await this.assertUniqueFlightNumber(
+      dto.airlineId,
+      dto.flightNumber,
+      departureDate,
+      departureZone,
+    );
 
     try {
       return await new this.flightModel({
@@ -77,14 +106,18 @@ export class FlightsService {
         flightNumber: dto.flightNumber,
         departureAirportId: dto.departureAirportId,
         arrivalAirportId: dto.arrivalAirportId,
-        departureTime: new Date(dto.departureTime),
-        arrivalTime: new Date(dto.arrivalTime),
+        departureTime,
+        arrivalTime,
+        departureDate,
         cabins: dto.cabins.map((cabin) => ({
           cabinClass: cabin.cabinClass,
           capacity: cabin.capacity,
           availableSeats: cabin.capacity,
           price: cabin.price,
-          currency: cabin.currency ?? 'USD',
+          currency: cabin.currency ?? PLATFORM_CURRENCY,
+          // Changed by Mohamed Hesham: FLT-04
+          freeCheckedBags: cabin.freeCheckedBags,
+          checkedBagWeightKg: cabin.checkedBagWeightKg,
         })),
       }).save();
     } catch (error) {
@@ -95,6 +128,23 @@ export class FlightsService {
   async findOne(id: string) {
     const flight = await this.findFlight(id);
     return this.flightModel.populate(flight, { path: 'airlineId' });
+  }
+
+  // Added by Mohamed Hesham: FLT-29
+  async listForAirline(airlineId: string, query: PaginationQueryDto) {
+    if (!isValidObjectId(airlineId))
+      throw new NotFoundException('Airline not found');
+    const filter = { airlineId };
+    const [data, total] = await Promise.all([
+      this.flightModel
+        .find(filter)
+        .sort({ departureTime: query.order === 'desc' ? -1 : 1 })
+        .skip((query.page - 1) * query.limit)
+        .limit(query.limit)
+        .lean(),
+      this.flightModel.countDocuments(filter),
+    ]);
+    return { data, meta: buildMeta(total, query.page, query.limit) };
   }
 
   async update(id: string, dto: UpdateFlightDto, user: AuthUser) {
@@ -114,16 +164,46 @@ export class FlightsService {
       dto.departureAirportId ?? String(flight.departureAirportId);
     const arrivalAirportId =
       dto.arrivalAirportId ?? String(flight.arrivalAirportId);
-    const departureTime =
-      dto.departureTime ?? flight.departureTime.toISOString();
-    const arrivalTime = dto.arrivalTime ?? flight.arrivalTime.toISOString();
+    // Added by Mohamed Hesham: FLT-05
+    if (
+      departureAirportId !== String(flight.departureAirportId) ||
+      arrivalAirportId !== String(flight.arrivalAirportId)
+    )
+      await this.assertNoBookings(id);
+    // Added by Mohamed Hesham: FLT-02
+    const changedAirports = [
+      dto.departureAirportId,
+      dto.arrivalAirportId,
+    ].filter((airportId) => airportId !== undefined);
+    if (changedAirports.length)
+      await this.assertListedAirports(changedAirports);
+    // Changed by Mohamed Hesham: FLT-03 - new times are airport local unless they carry an offset.
+    const departureZone = await this.airportTimeZone(departureAirportId);
+    const departureTime = dto.departureTime
+      ? airportTimeToUtc(dto.departureTime, departureZone)
+      : flight.departureTime;
+    const arrivalTime = dto.arrivalTime
+      ? airportTimeToUtc(
+          dto.arrivalTime,
+          await this.airportTimeZone(arrivalAirportId),
+        )
+      : flight.arrivalTime;
     this.validateRouteAndTimes(
       departureAirportId,
       arrivalAirportId,
       departureTime,
       arrivalTime,
     );
-    const update: Record<string, unknown> = {};
+    if (dto.departureTime) this.assertFutureDeparture(departureTime);
+    const departureDate = localDateOf(departureTime, departureZone);
+    await this.assertUniqueFlightNumber(
+      dto.airlineId ?? String(flight.airlineId),
+      dto.flightNumber ?? flight.flightNumber,
+      departureDate,
+      departureZone,
+      id,
+    );
+    const update: Record<string, unknown> = { departureDate };
     if (dto.airlineId !== undefined) update.airlineId = dto.airlineId;
     if (dto.flightNumber !== undefined) update.flightNumber = dto.flightNumber;
     if (dto.departureAirportId !== undefined)
@@ -131,9 +211,8 @@ export class FlightsService {
     if (dto.arrivalAirportId !== undefined)
       update.arrivalAirportId = dto.arrivalAirportId;
     if (dto.departureTime !== undefined)
-      update.departureTime = new Date(dto.departureTime);
-    if (dto.arrivalTime !== undefined)
-      update.arrivalTime = new Date(dto.arrivalTime);
+      update.departureTime = departureTime;
+    if (dto.arrivalTime !== undefined) update.arrivalTime = arrivalTime;
     let updated;
     try {
       updated = await this.flightModel
@@ -147,6 +226,24 @@ export class FlightsService {
       this.rethrowDuplicateKey(error);
     }
     if (!updated) throw new NotFoundException('Flight not found');
+    // Added by Mohamed Hesham: FLT-05, GEN-01
+    if (
+      departureTime.getTime() !== flight.departureTime.getTime() ||
+      arrivalTime.getTime() !== flight.arrivalTime.getTime()
+    ) {
+      await this.cancellationHooks?.notifyRescheduled({
+        flightId: id,
+        flightNumber: dto.flightNumber ?? flight.flightNumber,
+        departureLocal: localDateTimeOf(departureTime, departureZone),
+        arrivalLocal: localDateTimeOf(
+          arrivalTime,
+          await this.airportTimeZone(arrivalAirportId),
+        ),
+        // Changed by Mohamed Hesham: FLT-05
+        departureAt: departureTime,
+        arrivalAt: arrivalTime,
+      });
+    }
     return updated;
   }
 
@@ -182,7 +279,10 @@ export class FlightsService {
             capacity: dto.capacity,
             availableSeats: dto.capacity,
             price: dto.price,
-            currency: dto.currency ?? 'USD',
+            currency: dto.currency ?? PLATFORM_CURRENCY,
+            // Changed by Mohamed Hesham: FLT-04
+            freeCheckedBags: dto.freeCheckedBags,
+            checkedBagWeightKg: dto.checkedBagWeightKg,
           },
         },
       },
@@ -236,6 +336,11 @@ export class FlightsService {
       update['cabins.$.cabinClass'] = dto.cabinClass;
     if (dto.price !== undefined) update['cabins.$.price'] = dto.price;
     if (dto.currency !== undefined) update['cabins.$.currency'] = dto.currency;
+    // Changed by Mohamed Hesham: FLT-04
+    if (dto.freeCheckedBags !== undefined)
+      update['cabins.$.freeCheckedBags'] = dto.freeCheckedBags;
+    if (dto.checkedBagWeightKg !== undefined)
+      update['cabins.$.checkedBagWeightKg'] = dto.checkedBagWeightKg;
     const updated = await this.flightModel.findOneAndUpdate(
       {
         _id: id,
@@ -279,6 +384,8 @@ export class FlightsService {
       : dto.passengers;
     if (passengerCount > 9)
       throw new BadRequestException('Passenger count cannot exceed 9');
+    // Changed by Mohamed Hesham: FLT-12 - infants occupy no seat.
+    const seatCount = passengerCount - (dto.infantCount ?? 0);
     if (dto.returnDate && !dto.departureDate) {
       throw new BadRequestException(
         'A departure date is required for round-trip search',
@@ -294,6 +401,12 @@ export class FlightsService {
       );
     }
 
+    // Added by Mohamed Hesham: FLT-02
+    await this.assertListedAirports([
+      dto.departureAirportId,
+      dto.arrivalAirportId,
+    ]);
+
     const activeAirlines = await this.airlineModel
       .find({ isActive: true })
       .distinct('_id');
@@ -303,7 +416,7 @@ export class FlightsService {
       dto.arrivalAirportId,
       dto.departureDate,
       dto.departureTimeZone,
-      passengerCount,
+      seatCount,
       activeAirlines,
     );
     if (!dto.returnDate) {
@@ -319,7 +432,7 @@ export class FlightsService {
       dto.departureAirportId,
       dto.returnDate,
       dto.returnTimeZone,
-      passengerCount,
+      seatCount,
       activeAirlines,
     );
     return {
@@ -447,11 +560,11 @@ export class FlightsService {
     arrivalAirportId: string,
     localDate: string | undefined,
     timeZone: string | undefined,
-    passengerCount: number,
+    seatCount: number,
     activeAirlines: Types.ObjectId[],
   ) {
     const cabinFilter: Record<string, unknown> = {
-      availableSeats: { $gte: passengerCount },
+      availableSeats: { $gte: seatCount },
     };
     if (dto.cabinClass) cabinFilter.cabinClass = dto.cabinClass;
     const filter: Record<string, unknown> = {
@@ -478,7 +591,7 @@ export class FlightsService {
       .map((flight) => {
         const cabins = flight.cabins.filter(
           (cabin) =>
-            cabin.availableSeats >= passengerCount &&
+            cabin.availableSeats >= seatCount &&
             (!dto.cabinClass || cabin.cabinClass === dto.cabinClass) &&
             (dto.minPrice === undefined || cabin.price >= dto.minPrice) &&
             (dto.maxPrice === undefined || cabin.price <= dto.maxPrice),
@@ -490,10 +603,13 @@ export class FlightsService {
       })
       .filter((flight) => flight.cabins.length > 0)
       .sort((left, right) => {
+        // Changed by Mohamed Hesham: FLT-15 - sort by duration as well.
         const compare =
           dto.sortBy === 'price'
             ? left.lowestPrice - right.lowestPrice
-            : left.departureTime.getTime() - right.departureTime.getTime();
+            : dto.sortBy === 'duration'
+              ? this.durationMs(left) - this.durationMs(right)
+              : left.departureTime.getTime() - right.departureTime.getTime();
         return dto.order === 'desc' ? -compare : compare;
       });
     const start = (dto.page - 1) * dto.limit;
@@ -501,6 +617,11 @@ export class FlightsService {
       data: matching.slice(start, start + dto.limit),
       total: matching.length,
     };
+  }
+
+  // Added by Mohamed Hesham: FLT-15
+  private durationMs(flight: { departureTime: Date; arrivalTime: Date }) {
+    return flight.arrivalTime.getTime() - flight.departureTime.getTime();
   }
 
   private localDayRange(date: string, timeZone: string): [Date, Date] {
@@ -628,7 +749,7 @@ export class FlightsService {
       error.code === 11000
     ) {
       throw new ConflictException(
-        'Flight number already exists for this airline',
+        'Flight number already exists for this airline on that date',
       );
     }
     throw error;
@@ -637,8 +758,8 @@ export class FlightsService {
   private validateRouteAndTimes(
     departureAirportId: string,
     arrivalAirportId: string,
-    departureTime: string,
-    arrivalTime: string,
+    departureTime: Date,
+    arrivalTime: Date,
   ) {
     if (
       !isValidObjectId(departureAirportId) ||
@@ -651,11 +772,72 @@ export class FlightsService {
         'Departure and arrival airports must be different',
       );
     }
-    if (new Date(arrivalTime).getTime() <= new Date(departureTime).getTime()) {
+    if (arrivalTime.getTime() <= departureTime.getTime()) {
       throw new BadRequestException(
         'Arrival time must be after departure time',
       );
     }
+  }
+
+  // Added by Mohamed Hesham: FLT-02
+  private async assertListedAirports(airportIds: string[]) {
+    if (!(await this.referenceData.airportsExist(airportIds))) {
+      throw new BadRequestException(
+        'Airports must be chosen from the airport list',
+      );
+    }
+  }
+
+  // Added by Mohamed Hesham: FLT-02, FLT-03
+  private async airportTimeZone(airportId: string) {
+    const airport = await this.referenceData.getAirport(airportId);
+    if (!airport)
+      throw new BadRequestException(
+        'Airports must be chosen from the airport list',
+      );
+    return airport.timeZone;
+  }
+
+  // Added by Mohamed Hesham: FLT-03
+  private assertFutureDeparture(departureTime: Date) {
+    if (departureTime.getTime() <= Date.now())
+      throw new BadRequestException('Departure time must be in the future');
+  }
+
+  /**
+   * Added by Mohamed Hesham: FLT-03. Matches on the departure instant so flights saved
+   * without departureDate are covered; the unique index guards concurrent requests.
+   */
+  private async assertUniqueFlightNumber(
+    airlineId: string,
+    flightNumber: string,
+    departureDate: string,
+    timeZone: string,
+    ownId?: string,
+  ) {
+    const [start, end] = this.localDayRange(departureDate, timeZone);
+    const duplicate = await this.flightModel.exists({
+      airlineId,
+      flightNumber: flightNumber.trim().toUpperCase(),
+      departureTime: { $gte: start, $lt: end },
+      ...(ownId && { _id: { $ne: ownId } }),
+    });
+    if (duplicate)
+      throw new ConflictException(
+        'Flight number already exists for this airline on that date',
+      );
+  }
+
+  // Added by Mohamed Hesham: FLT-05 - a draft is not a booking yet.
+  private async assertNoBookings(flightId: string) {
+    const booked = await this.bookingModel.exists({
+      'segments.flightId': new Types.ObjectId(flightId),
+      status: { $ne: FlightBookingStatus.DRAFT },
+    });
+    if (booked)
+      throw new ConflictException(
+        'Airports cannot be changed once the flight has bookings',
+      );
   }
 
   private validateCabinClasses(classes: CabinClass[]) {

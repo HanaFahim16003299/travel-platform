@@ -26,6 +26,7 @@ import { NotificationsService } from '../notifications/notifications.service.js'
 import { NotificationType } from '../notifications/notification-types.js';
 import { Flight, FlightStatus } from '../flights/schemas/flight.schema.js';
 import { FlightCancellationHooks } from '../flights/flight-cancellation.hooks.js';
+import type { FlightRescheduled } from '../flights/flight-cancellation.hooks.js';
 import type { FlightDocument } from '../flights/schemas/flight.schema.js';
 import { Airline } from '../airlines/schemas/airline.schema.js';
 import type { AirlineDocument } from '../airlines/schemas/airline.schema.js';
@@ -96,6 +97,8 @@ export class FlightBookingsService implements OnModuleInit {
     // FLT-06: when an airline cancels a flight, cancel its bookings (review A3, Joumana Hozayen).
     this.flightCancellations.register({
       onFlightCancelled: (flightId) => this.cancelAllForFlight(flightId),
+      // Added by Mohamed Hesham: FLT-05
+      onFlightRescheduled: (change) => this.notifyRescheduled(change),
     });
     // PAY-01/PAY-02: the payments module reaches flight bookings through this gateway.
     this.gatewayRegistry?.register(BookingType.Flight, {
@@ -155,8 +158,11 @@ export class FlightBookingsService implements OnModuleInit {
         arrivalAt: new Date(flight.arrivalTime),
         cabinClass: cabin.cabinClass,
         unitPrice: cabin.price,
-        freeCheckedBags: baggage?.checkedBags ?? 0,
-        checkedBagWeightKg: baggage?.checkedBagWeightKg,
+        // Changed by Mohamed Hesham: FLT-04, FLT-08 - the cabin's allowance wins; the
+        // airline default only covers cabins created before cabins had one.
+        freeCheckedBags: cabin.freeCheckedBags ?? baggage?.checkedBags ?? 0,
+        checkedBagWeightKg:
+          cabin.checkedBagWeightKg ?? baggage?.checkedBagWeightKg,
         extraBagPrice: baggage?.extraBagPrice ?? 0,
         maxExtraBags: baggage?.maxExtraBags ?? 0,
         cancellationTiers: cancel?.tiers ?? [],
@@ -596,6 +602,15 @@ export class FlightBookingsService implements OnModuleInit {
   }
 
   /** For Habiba (ACC-12): block account deactivation while upcoming bookings exist. */
+  // Added by Mohamed Hesham: ACC-12 - an unexpired hold may still be paid.
+  async hasActiveHold(userId: string) {
+    return !!(await this.bookingModel.exists({
+      userId: new Types.ObjectId(userId),
+      status: FlightBookingStatus.PENDING_PAYMENT,
+      holdExpiresAt: { $gt: new Date() },
+    }));
+  }
+
   async hasUpcomingConfirmedBookings(userId: string) {
     return !!(await this.bookingModel.exists({
       userId: new Types.ObjectId(userId),
@@ -652,6 +667,51 @@ export class FlightBookingsService implements OnModuleInit {
     );
     await this.refundCancelled(cancelled, quote.refundAmount, quote.rule);
     return { booking: cancelled, ...quote };
+  }
+
+  /** Added by Mohamed Hesham: FLT-05, GEN-01 - tells confirmed passengers the new times. */
+  async notifyRescheduled(change: FlightRescheduled) {
+    // Changed by Mohamed Hesham: FLT-05
+    await this.updateLegTimes(change);
+    const affected = await this.bookingModel.find({
+      'segments.flightId': new Types.ObjectId(change.flightId),
+      status: FlightBookingStatus.CONFIRMED,
+    });
+    for (const b of affected) {
+      await this.notify(
+        b.userId,
+        NotificationType.FlightScheduleChanged,
+        'Flight schedule changed',
+        `Flight ${change.flightNumber} in booking ${b.bookingReference} now departs ${change.departureLocal} and arrives ${change.arrivalLocal} (local airport times).`,
+        b.id as string,
+      );
+    }
+    return { affected: affected.length };
+  }
+
+  // Added by Mohamed Hesham: FLT-05 - details, e-ticket and refund timing read the stored
+  // leg times. Cancelled, expired and completed bookings are history and keep theirs.
+  private async updateLegTimes(change: FlightRescheduled) {
+    const flightId = new Types.ObjectId(change.flightId);
+    await this.bookingModel.updateMany(
+      {
+        'segments.flightId': flightId,
+        status: {
+          $in: [
+            FlightBookingStatus.DRAFT,
+            FlightBookingStatus.PENDING_PAYMENT,
+            FlightBookingStatus.CONFIRMED,
+          ],
+        },
+      },
+      {
+        $set: {
+          'segments.$[leg].departureAt': change.departureAt,
+          'segments.$[leg].arrivalAt': change.arrivalAt,
+        },
+      },
+      { arrayFilters: [{ 'leg.flightId': flightId }] },
+    );
   }
 
   /**

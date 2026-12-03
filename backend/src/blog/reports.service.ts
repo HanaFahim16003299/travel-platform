@@ -22,6 +22,13 @@ import { Comment, CommentDocument } from './schemas/comment.schema.js';
 import { ContentReport, ContentReportDocument } from './schemas/content-report.schema.js';
 import { Like, LikeDocument } from './schemas/like.schema.js';
 import { Post, PostDocument } from './schemas/post.schema.js';
+// Added by Mohamed Hesham: GEN-09, GEN-10
+import { ReviewModerationService } from '../reviews/review-moderation.service.js';
+import { ItineraryReportTarget } from './itinerary-report-target.service.js';
+import type { ModerationTarget } from './moderation-target.js';
+// Added by Mohamed Hesham: ACC-12
+import { User } from '../users/schemas/user.schema.js';
+import { assertPostAuthorActive } from './post-author.js';
 
 function isDuplicateKeyError(error: unknown): boolean {
   return (
@@ -45,6 +52,11 @@ export class ReportsService {
     @InjectModel(Comment.name) private readonly comments: Model<CommentDocument>,
     @InjectModel(Like.name) private readonly likes: Model<LikeDocument>,
     private readonly integrations: BlogIntegrations,
+    // Added by Mohamed Hesham: GEN-09, GEN-10
+    private readonly reviewTarget: ReviewModerationService,
+    private readonly itineraryTarget: ItineraryReportTarget,
+    // Added by Mohamed Hesham: ACC-12
+    @InjectModel(User.name) private readonly users: Model<User>,
   ) {}
 
   // GEN-09
@@ -188,14 +200,50 @@ export class ReportsService {
     return { message: 'Content deleted' };
   }
 
+  // Added by Mohamed Hesham: GEN-10
+  async hideContent(adminId: string, targetType: ReportTargetType, id: string) {
+    const targetId = this.validateId(id, 'content');
+    const authorId = await this.setHidden(targetType, targetId);
+    await this.integrations.logAudit({
+      actorId: adminId,
+      actorRole: Role.Admin,
+      action: 'CONTENT_HIDDEN',
+      targetType,
+      targetId: String(targetId),
+      metadata: { timestamp: new Date(), source: 'direct_admin_action' },
+    });
+    await this.notifyAuthor(authorId, ReportAction.Hide, targetType, String(targetId));
+    return { message: 'Content hidden' };
+  }
+
+  // Added by Mohamed Hesham: GEN-10 - admins can see content that is hidden from others.
+  async viewContent(targetType: ReportTargetType, id: string) {
+    const target = await this.findTargetForReview(targetType, this.validateId(id, 'content'));
+    if (!target) throw new NotFoundException('Content not found');
+    return target;
+  }
+
+  // Added by Mohamed Hesham: GEN-09, GEN-10
+  private externalTarget(targetType: ReportTargetType): ModerationTarget | undefined {
+    if (targetType === ReportTargetType.Review) return this.reviewTarget;
+    if (targetType === ReportTargetType.Itinerary) return this.itineraryTarget;
+    return undefined;
+  }
+
   private async ensureReportable(targetType: ReportTargetType, targetId: Types.ObjectId) {
+    // Added by Mohamed Hesham: GEN-09
+    const external = this.externalTarget(targetType);
+    if (external) return external.assertReportable(String(targetId));
+
     if (targetType === ReportTargetType.Post) {
       const post = await this.posts
         .findOne({ _id: targetId, status: PostStatus.Published, hidden: false })
-        .select('_id')
+        .select('_id authorId')
         .lean()
         .exec();
       if (!post) throw new NotFoundException('Post not found');
+      // Added by Mohamed Hesham: ACC-12
+      await assertPostAuthorActive(this.users, post.authorId);
       return;
     }
 
@@ -211,13 +259,19 @@ export class ReportsService {
         status: PostStatus.Published,
         hidden: false,
       })
-      .select('_id')
+      .select('_id authorId')
       .lean()
       .exec();
     if (!post) throw new NotFoundException('Comment not found');
+    // Added by Mohamed Hesham: ACC-12
+    await assertPostAuthorActive(this.users, post.authorId);
   }
 
   private async findTargetForReview(targetType: ReportTargetType, targetId: Types.ObjectId) {
+    // Added by Mohamed Hesham: GEN-10
+    const external = this.externalTarget(targetType);
+    if (external) return external.describe(String(targetId));
+
     if (targetType === ReportTargetType.Post) {
       const post = await this.posts
         .findById(targetId)
@@ -257,6 +311,10 @@ export class ReportsService {
   }
 
   private async setHidden(targetType: ReportTargetType, targetId: Types.ObjectId) {
+    // Added by Mohamed Hesham: GEN-10
+    const external = this.externalTarget(targetType);
+    if (external) return external.setHidden(String(targetId));
+
     const target =
       targetType === ReportTargetType.Post
         ? await this.posts
@@ -270,6 +328,10 @@ export class ReportsService {
   }
 
   private async deleteTarget(targetType: ReportTargetType, targetId: Types.ObjectId) {
+    // Added by Mohamed Hesham: GEN-10
+    const external = this.externalTarget(targetType);
+    if (external) return external.remove(String(targetId));
+
     if (targetType === ReportTargetType.Post) {
       const post = await this.posts.findById(targetId).select('authorId images');
       if (!post) throw new NotFoundException('Post not found');

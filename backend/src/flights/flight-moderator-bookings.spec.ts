@@ -72,6 +72,7 @@ describe('FlightsService moderator views (FLT-29)', () => {
       flightModel as never,
       {} as never,
       bookingModel as never,
+      {} as never,
     );
   });
 

@@ -5,16 +5,19 @@ import {
   IsArray,
   IsDateString,
   IsEnum,
+  IsIn,
   IsInt,
   IsMongoId,
   IsNumber,
   IsOptional,
+  IsPositive,
   IsString,
   Length,
   Min,
   ValidateNested,
 } from 'class-validator';
 import { CabinClass } from '../schemas/flight.schema.js';
+import { PLATFORM_CURRENCY } from '../../common/constants/currency.js';
 
 export class CreateFlightCabinDto {
   @ApiProperty({ enum: CabinClass })
@@ -27,16 +30,38 @@ export class CreateFlightCabinDto {
   @Min(1)
   capacity: number;
 
-  @ApiProperty({ minimum: 0 })
+  // Changed by Mohamed Hesham: FLT-04 - price must be greater than 0.
+  @ApiProperty({ minimum: 0, exclusiveMinimum: true })
   @Type(() => Number)
   @IsNumber()
-  @Min(0)
+  @IsPositive()
   price: number;
 
-  @ApiPropertyOptional({ default: 'USD', minLength: 3, maxLength: 3 })
+  // Added by Mohamed Hesham: FLT-04, FLT-08, FLT-17
+  @ApiProperty({ minimum: 0, description: 'Free checked bags per passenger' })
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  freeCheckedBags: number;
+
+  // Added by Mohamed Hesham: FLT-04, FLT-08, FLT-17
+  @ApiProperty({
+    minimum: 0,
+    exclusiveMinimum: true,
+    description: 'Maximum weight (kg) of each free or extra bag',
+  })
+  @Type(() => Number)
+  @IsNumber()
+  @IsPositive()
+  checkedBagWeightKg: number;
+
+  // Changed by Mohamed Hesham: PAY-04 - one platform currency.
+  @ApiPropertyOptional({
+    default: PLATFORM_CURRENCY,
+    enum: [PLATFORM_CURRENCY],
+  })
   @IsOptional()
-  @IsString()
-  @Length(3, 3)
+  @IsIn([PLATFORM_CURRENCY])
   currency?: string;
 }
 
@@ -60,14 +85,18 @@ export class CreateFlightDto {
 
   @ApiProperty({
     format: 'date-time',
-    description: 'ISO 8601 timestamp with timezone offset',
+    // Changed by Mohamed Hesham: FLT-03
+    description:
+      'ISO 8601 date-time. Without an offset it is the local time of the airport',
   })
   @IsDateString()
   departureTime: string;
 
   @ApiProperty({
     format: 'date-time',
-    description: 'ISO 8601 timestamp with timezone offset',
+    // Changed by Mohamed Hesham: FLT-03
+    description:
+      'ISO 8601 date-time. Without an offset it is the local time of the airport',
   })
   @IsDateString()
   arrivalTime: string;

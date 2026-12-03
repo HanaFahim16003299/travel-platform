@@ -537,3 +537,22 @@ mustChangePassword added to its AuthUser test fixtures after that field became
 part of the AuthUser type. Did not start the app or touch the shared MongoDB
 Atlas database; left everything uncommitted for review.
 ================================================
+================================================
+Date: 2026-12-03
+Student: Mohamed Hesham
+Tool: Claude
+Related Requirement: ACC-09
+Prompt:
+Asked Claude to fix the blank-name gap it found in PATCH /users/me and to stage the uncommitted files without committing.
+How the output was used:
+Claude trimmed first and last names and rejected null in users.dto.ts, added four tests (seen failing, then passing) and staged the files on fix/m2-easy-blockers.
+================================================
+Date: 2026-12-03
+Student: Mohamed Hesham
+Tool: Claude (with Claude subagents)
+Related Requirement: FLT-02, FLT-03, FLT-04, FLT-05, FLT-11, FLT-12, FLT-15, FLT-22, PAY-01, PAY-04, GEN-01, GEN-05, GEN-07, GEN-08, GEN-09, GEN-10, GEN-11, HTL-16, HTL-17, HTL-18, HTL-20, HTL-21, HTL-23, ITN-09, ITN-10, ITN-12, ITN-14, ITN-16, ITN-18, ITN-21, ACC-06, ACC-12, ACC-17, ACC-19
+Prompt:
+Asked Claude to use subagents to complete the remaining missing, partly done and broken backend items within the requirements sheet and Milestone 1, test them and review them, without committing.
+How the output was used:
+Subagents wrote the code and tests as patches in Claude's own cloud copy; separate subagents reviewed parts of it. The combined code passed typecheck, build and 467 tests there. Not run against a real database, Stripe, FXRatesAPI or Swagger. Test-first was not observed for every item. I have not yet reviewed the code.
+================================================

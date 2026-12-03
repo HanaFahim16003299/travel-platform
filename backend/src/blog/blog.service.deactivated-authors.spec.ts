@@ -32,7 +32,10 @@ describe('BlogService hides deactivated authors (ACC-12, posts only)', () => {
       aggregate: vi.fn().mockReturnValue({ exec: vi.fn().mockResolvedValue([]) }),
       countDocuments: vi.fn().mockResolvedValue(0),
     };
-    const service = new BlogService(posts as never, users as never, {} as never, {} as never);
+    const service = new BlogService(posts as never, users as never, {} as never, {} as never, {
+      // Changed by Mohamed Hesham: BLG-06
+      exists: vi.fn().mockResolvedValue(null),
+    } as never);
 
     await service.findPublished({ page: 1, limit: 10 } as never);
 
@@ -69,7 +72,10 @@ describe('BlogService hides deactivated authors (ACC-12, posts only)', () => {
         }),
       }),
     };
-    const service = new BlogService(posts as never, users as never, {} as never, {} as never);
+    const service = new BlogService(posts as never, users as never, {} as never, {} as never, {
+      // Changed by Mohamed Hesham: BLG-06
+      exists: vi.fn().mockResolvedValue(null),
+    } as never);
 
     await expect(service.findOne(String(postId))).rejects.toThrow(NotFoundException);
   });
@@ -110,8 +116,12 @@ describe('BlogService hides deactivated authors (ACC-12, posts only)', () => {
         }),
       }),
     };
-    const service = new BlogService(posts as never, users as never, {} as never, {} as never);
-    const admin = { id: 'admin1', role: Role.Admin } as never;
+    const service = new BlogService(posts as never, users as never, {} as never, {} as never, {
+      // Changed by Mohamed Hesham: BLG-06
+      exists: vi.fn().mockResolvedValue(null),
+    } as never);
+    // Changed by Mohamed Hesham: BLG-06 - a real ObjectId, as sessions carry.
+    const admin = { id: String(new Types.ObjectId()), role: Role.Admin } as never;
 
     const result = await service.findOne(String(postId), admin);
 

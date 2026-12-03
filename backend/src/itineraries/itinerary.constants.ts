@@ -8,6 +8,17 @@ export enum ItineraryVisibility {
 /** ITN-05: an itinerary can have at most 60 days. */
 export const MAX_ITINERARY_DAYS = 60;
 
+// Changed by Mohamed Hesham: ITN-12 (GEN-08)
+export const MAX_IMAGES_PER_ACTIVITY = 5;
+
+// Changed by Mohamed Hesham: ITN-14
+export enum BudgetCategory {
+  Food = 'food',
+  Accommodation = 'accommodation',
+  InCityTransport = 'inCityTransport',
+  Activities = 'activities',
+}
+
 /**
  * Collections owned by Hana Fahim's second phase (ITN-10 to ITN-18) that hang off an itinerary.
  * Agreed contract: every document in them stores `itineraryId`, and day-level ones also store `dayId`.

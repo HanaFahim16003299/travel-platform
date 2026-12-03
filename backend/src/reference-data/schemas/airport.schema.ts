@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+// Changed by Mohamed Hesham: ObjectId schema type (MongooseSchema.Types.ObjectId).
+import { HydratedDocument, Types, Schema as MongooseSchema } from 'mongoose';
 
 export type AirportDocument = HydratedDocument<Airport>;
 
@@ -20,7 +21,7 @@ export class Airport {
   name: string;
 
   /** The City document's _id. */
-  @Prop({ type: Types.ObjectId, ref: 'City', required: true, index: true })
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'City', required: true, index: true })
   cityId: Types.ObjectId;
 
   /** The dataset's city_id slug, for example "cairo". */

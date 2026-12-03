@@ -51,6 +51,8 @@ describe('BlogService.findAuthorPage (BLG-12)', () => {
       users as never,
       {} as never,
       publicItineraries as never,
+      // Changed by Mohamed Hesham: BLG-06
+      {} as never,
     );
 
     const result = await service.findAuthorPage(String(authorId), {

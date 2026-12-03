@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+// Changed by Mohamed Hesham: ObjectId schema type (MongooseSchema.Types.ObjectId).
+import { HydratedDocument, Types, Schema as MongooseSchema } from 'mongoose';
 import { ItineraryVisibility } from '../itinerary.constants.js';
 
 /**
@@ -12,7 +13,7 @@ import { ItineraryVisibility } from '../itinerary.constants.js';
 export class ItineraryDay {
   _id: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'City', required: true })
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'City', required: true })
   cityId: Types.ObjectId;
 
   /** Derived: position in the array + 1. Never sent by the client. */
@@ -34,10 +35,10 @@ export const ItineraryDaySchema = SchemaFactory.createForClass(ItineraryDay);
 /** ITN-21: a clone remembers where it came from (attribution), even if the original changes later. */
 @Schema({ _id: false })
 export class ClonedFrom {
-  @Prop({ type: Types.ObjectId, ref: 'Itinerary', required: true })
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Itinerary', required: true })
   itineraryId: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'User', required: true })
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'User', required: true })
   ownerId: Types.ObjectId;
 
   /** Snapshot of the author's name and the title at clone time. */
@@ -56,7 +57,7 @@ export const ClonedFromSchema = SchemaFactory.createForClass(ClonedFrom);
 // fails with a VersionError (we turn it into 409) instead of silently overwriting the first.
 @Schema({ timestamps: true, optimisticConcurrency: true })
 export class Itinerary {
-  @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'User', required: true, index: true })
   ownerId: Types.ObjectId;
 
   @Prop({ required: true, trim: true, maxlength: 100 }) // ITN-01: max 100 characters
@@ -65,7 +66,7 @@ export class Itinerary {
   @Prop({ trim: true, maxlength: 2000 })
   description?: string;
 
-  @Prop({ type: [{ type: Types.ObjectId, ref: 'Country' }], default: [] })
+  @Prop({ type: [{ type: MongooseSchema.Types.ObjectId, ref: 'Country' }], default: [] })
   countryIds: Types.ObjectId[];
 
   @Prop({ required: true })

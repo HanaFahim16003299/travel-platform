@@ -51,4 +51,38 @@ export class ReportsController {
   ) {
     return this.reportsService.submit(user.id, ReportTargetType.Comment, id, dto);
   }
+
+  // Added by Mohamed Hesham: GEN-09
+  @Post('reviews/:id/report')
+  @Auth()
+  @ApiOperation({ summary: 'Report a hotel review' })
+  @ApiParam({ name: 'id', description: 'Review MongoDB id' })
+  @ApiCreatedResponse({ description: 'Report submitted' })
+  @ApiBadRequestResponse({ description: 'Invalid review id or report reason' })
+  @ApiConflictResponse({ description: 'You already reported this content' })
+  @ApiNotFoundResponse({ description: 'Review not found or not visible' })
+  reportReview(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: CreateReportDto,
+  ) {
+    return this.reportsService.submit(user.id, ReportTargetType.Review, id, dto);
+  }
+
+  // Added by Mohamed Hesham: GEN-09
+  @Post('itineraries/:id/report')
+  @Auth()
+  @ApiOperation({ summary: 'Report a public itinerary' })
+  @ApiParam({ name: 'id', description: 'Itinerary MongoDB id' })
+  @ApiCreatedResponse({ description: 'Report submitted' })
+  @ApiBadRequestResponse({ description: 'Invalid itinerary id or report reason' })
+  @ApiConflictResponse({ description: 'You already reported this content' })
+  @ApiNotFoundResponse({ description: 'Itinerary not found or not public' })
+  reportItinerary(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: CreateReportDto,
+  ) {
+    return this.reportsService.submit(user.id, ReportTargetType.Itinerary, id, dto);
+  }
 }

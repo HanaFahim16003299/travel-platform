@@ -31,6 +31,7 @@ describe('FlightsService.cancel (FLT-06)', () => {
       flightModel as never,
       {} as never,
       {} as never,
+      {} as never,
       hooks,
     );
   });

@@ -52,13 +52,19 @@ export class CommentsController {
 
   // BLG-05
   @Get('posts/:id/comments')
+  // Added by Mohamed Hesham: GEN-10 - knows the viewer when there is one.
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: 'List comments for a published post in chronological order' })
   @ApiParam({ name: 'id', description: 'Post MongoDB id' })
   @ApiOkResponse({ description: 'Paginated visible comments, oldest first' })
   @ApiBadRequestResponse({ description: 'Invalid post id or pagination values' })
   @ApiNotFoundResponse({ description: 'Post not found or is not publicly available' })
-  findForPost(@Param('id') postId: string, @Query() query: ListCommentsQueryDto) {
-    return this.commentsService.findForPost(postId, query);
+  findForPost(
+    @Param('id') postId: string,
+    @Query() query: ListCommentsQueryDto,
+    @Req() request: Request & { user?: AuthUser },
+  ) {
+    return this.commentsService.findForPost(postId, query, request.user);
   }
 
   // GEN-10

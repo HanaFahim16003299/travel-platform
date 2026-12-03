@@ -8,6 +8,8 @@ import { HotelBooking } from '../hotel-bookings/schemas/hotel-booking.schema.js'
 import type { HotelBookingDocument } from '../hotel-bookings/schemas/hotel-booking.schema.js';
 import { BookingType } from '../payments/enums/payment.enums.js';
 import { ListAdminBookingsQueryDto } from './dto/list-admin-bookings.query.dto.js';
+// Added by Mohamed Hesham: ACC-17
+import { BookingNamesService } from './booking-names.service.js';
 
 @Injectable()
 export class AdminBookingsService {
@@ -16,6 +18,8 @@ export class AdminBookingsService {
     private readonly flightBookingModel: Model<FlightBookingDocument>,
     @InjectModel(HotelBooking.name)
     private readonly hotelBookingModel: Model<HotelBookingDocument>,
+    // Added by Mohamed Hesham: ACC-17
+    private readonly names: BookingNamesService,
   ) {}
 
   async listBookings(q: ListAdminBookingsQueryDto) {
@@ -89,7 +93,8 @@ export class AdminBookingsService {
     const data = combined.slice(start, start + q.limit);
 
     return {
-      data,
+      // Changed by Mohamed Hesham: ACC-17 - userName and providerName beside the ids.
+      data: await this.names.withNames(data),
       meta: buildMeta(total, q.page, q.limit),
     };
   }
