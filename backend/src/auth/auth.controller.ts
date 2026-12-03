@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, Patch, Post, Res } from '@nestjs/commo
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { AuthService } from './auth.service.js';
-import { Auth, CurrentUser } from './decorators.js';
+import { AllowMustChangePassword, Auth, CurrentUser } from './decorators.js';
 import type { AuthUser } from './decorators.js';
 import { ChangePasswordDto, LoginDto, RegisterDto } from './dto/auth.dto.js';
 import { COOKIE_NAME } from './guards/jwt-auth.guard.js';
@@ -34,21 +34,24 @@ export class AuthController {
     return { user };
   }
 
-  @Post('logout') @HttpCode(200) @Auth() @ApiOperation({ summary: 'ACC-06 Logout' })
+  // Changed by Mohamed Hesham: ACC-07a-ACC-13 - stays reachable while mustChangePassword is set.
+  @Post('logout') @HttpCode(200) @Auth() @AllowMustChangePassword() @ApiOperation({ summary: 'ACC-06 Logout' })
   async logout(@CurrentUser() u: AuthUser, @Res({ passthrough: true }) res: Response) {
     await this.auth.logout(u.id);
     res.clearCookie(COOKIE_NAME, { ...cookieOpts(), maxAge: undefined });
     return { message: 'Logged out' };
   }
 
-  @Patch('change-password') @Auth() @ApiOperation({ summary: 'ACC-08 Change password' })
+  // Changed by Mohamed Hesham: ACC-07a-ACC-13 - stays reachable while mustChangePassword is set.
+  @Patch('change-password') @Auth() @AllowMustChangePassword() @ApiOperation({ summary: 'ACC-08 Change password' })
   async change(@CurrentUser() u: AuthUser, @Body() dto: ChangePasswordDto, @Res({ passthrough: true }) res: Response) {
     const token = await this.auth.changePassword(u.id, dto);
     res.cookie(COOKIE_NAME, token, cookieOpts());
     return { message: 'Password changed' };
   }
 
-  @Get('me') @Auth() @ApiOperation({ summary: 'ACC-04/19 Current session (role, assigned provider)' })
+  // Changed by Mohamed Hesham: ACC-07a-ACC-13 - stays reachable while mustChangePassword is set.
+  @Get('me') @Auth() @AllowMustChangePassword() @ApiOperation({ summary: 'ACC-04/19 Current session (role, assigned provider)' })
   async me(@CurrentUser() u: AuthUser) {
     return this.auth.sanitize(await this.users.findById(u.id).lean());
   }

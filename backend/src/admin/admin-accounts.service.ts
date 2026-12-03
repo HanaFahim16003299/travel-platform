@@ -4,6 +4,8 @@ import { Model, isValidObjectId } from 'mongoose';
 import bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
 import { User, UserDocument } from '../users/schemas/user.schema.js';
+import { Airline } from '../airlines/schemas/airline.schema.js';
+import { Hotel } from '../hotels/schemas/hotel.schema.js';
 import { AccountStatus, ProviderType, Role } from '../common/enums/index.js';
 import { CreateModeratorDto, ListAccountsQuery } from './dto/admin.dto.js';
 // Hana's shared services - ADJUST import paths / method names to what she actually pushed:
@@ -14,6 +16,9 @@ import { NotificationsService } from '../notifications/notifications.service.js'
 export class AdminAccountsService {
   constructor(
     @InjectModel(User.name) private users: Model<UserDocument>,
+    // Changed by Mohamed Hesham: ACC-13 - to verify the providerId exists.
+    @InjectModel(Airline.name) private airlines: Model<any>,
+    @InjectModel(Hotel.name) private hotels: Model<any>,
     private audit: AuditLogService,
     private notifications: NotificationsService,
   ) {}
@@ -29,12 +34,16 @@ export class AdminAccountsService {
     if (await this.users.exists({ email })) throw new ConflictException('Email already registered');
     if (await this.users.exists({ 'assignedProvider.providerId': dto.providerId, 'assignedProvider.type': dto.providerType }))
       throw new ConflictException('This provider already has a moderator');
-    // TODO: verify the airline/hotel document exists once #3/#4 models are merged.
+    // Changed by Mohamed Hesham: ACC-13 - the provider must exist.
+    const providerModel = dto.providerType === ProviderType.Airline ? this.airlines : this.hotels;
+    if (!(await providerModel.exists({ _id: dto.providerId })))
+      throw new BadRequestException(`${dto.providerType} not found`);
     const user = await this.users.create({
       email, firstName: dto.firstName, lastName: dto.lastName,
       passwordHash: await bcrypt.hash(dto.password, 12),
       role: dto.providerType === ProviderType.Airline ? Role.AirlineModerator : Role.HotelModerator,
       assignedProvider: { type: dto.providerType, providerId: dto.providerId },
+      mustChangePassword: true, // Changed by Mohamed Hesham: ACC-07a-ACC-13 - must change the temporary password at next login
     });
     await this.audit.log({ actorId: adminId, actorRole: 'admin', action: 'MODERATOR_CREATED', targetType: 'user', targetId: String(user._id),
       metadata: { providerType: dto.providerType, providerId: dto.providerId } });
@@ -46,8 +55,26 @@ export class AdminAccountsService {
     if (q.role) filter.role = q.role;
     if (q.status) filter.status = q.status;
     if (q.search) {
-      const rx = new RegExp(q.search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-      filter.$or = [{ email: rx }, { firstName: rx }, { lastName: rx }];
+      // Changed by Mohamed Hesham: ACC-14 - also match a full name such as
+      // "John Smith" (same approach as blog.service.ts for authors).
+      const escaped = q.search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const rx = new RegExp(escaped, 'i');
+      filter.$or = [
+        { email: rx },
+        { firstName: rx },
+        { lastName: rx },
+        {
+          $expr: {
+            $regexMatch: {
+              input: {
+                $concat: [{ $ifNull: ['$firstName', ''] }, ' ', { $ifNull: ['$lastName', ''] }],
+              },
+              regex: escaped,
+              options: 'i',
+            },
+          },
+        },
+      ];
     }
     const [items, total] = await Promise.all([
       this.users.find(filter).select('-tokenVersion -failedLoginAttempts -__v')

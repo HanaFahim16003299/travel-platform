@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayNotEmpty,
   ArrayUnique,
   IsArray,
   IsEnum,
@@ -32,6 +33,7 @@ export class CreateItineraryDto {
 
   @ApiProperty({ type: [String], example: ['507f1f77bcf86cd799439011'], description: 'Country ids (reference data)' })
   @IsArray()
+  @ArrayNotEmpty() // Changed by Mohamed Hesham: ITN-01 - at least one country
   @ArrayUnique()
   @IsMongoId({ each: true })
   countryIds: string[];

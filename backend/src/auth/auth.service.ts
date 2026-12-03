@@ -29,6 +29,7 @@ export class AuthService {
       email, firstName: dto.firstName, lastName: dto.lastName,
       passwordHash: await bcrypt.hash(dto.password, 12),
       role: Role.User, // role is never taken from the request body
+      termsAcceptedAt: new Date(), // Changed by Mohamed Hesham: ACC-01 - acceptTerms is required and must be true to reach here
     });
     return this.sanitize(user);
   }

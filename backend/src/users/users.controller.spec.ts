@@ -1,7 +1,9 @@
 // ACC-12: account deactivation is refused while upcoming flight bookings exist.
 // Added by Joumana Hozayen (review B1).
+// ACC-09: profile updates save only when every field is valid.
+// Changed by Mohamed Hesham: ACC-09
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import bcrypt from 'bcrypt';
 import { UsersController } from './users.controller.js';
 import { AccountStatus } from '../common/enums/index.js';
@@ -38,7 +40,12 @@ describe('UsersController.deactivate (ACC-12)', () => {
         .mockReturnValue({ select: vi.fn().mockResolvedValue(user) }),
     };
     flightBookings = { hasUpcomingConfirmedBookings: vi.fn() };
-    controller = new UsersController(users as never, flightBookings as never);
+    // Changed by Mohamed Hesham: ACC-09 - controller now also takes ReferenceDataService.
+    controller = new UsersController(
+      users as never,
+      flightBookings as never,
+      {} as never,
+    );
   });
 
   it('refuses with 409 while the user has upcoming confirmed flight bookings', async () => {
@@ -57,5 +64,51 @@ describe('UsersController.deactivate (ACC-12)', () => {
 
     expect(user.status).toBe(AccountStatus.Deactivated);
     expect(user.save).toHaveBeenCalled();
+  });
+});
+
+// Changed by Mohamed Hesham: ACC-09
+describe('UsersController.update (ACC-09)', () => {
+  const me = { id: 'u1', email: 'u@test.com', role: 'user' } as never;
+  let users: { findByIdAndUpdate: ReturnType<typeof vi.fn> };
+  let referenceData: { isSupportedCurrency: ReturnType<typeof vi.fn> };
+  let controller: UsersController;
+
+  beforeEach(() => {
+    users = {
+      findByIdAndUpdate: vi.fn().mockReturnValue({
+        select: vi
+          .fn()
+          .mockReturnValue({ lean: vi.fn().mockResolvedValue({ id: 'u1' }) }),
+      }),
+    };
+    referenceData = { isSupportedCurrency: vi.fn().mockResolvedValue(true) };
+    controller = new UsersController(
+      users as never,
+      {} as never,
+      referenceData as never,
+    );
+  });
+
+  it('saves the update when the currency is supported', async () => {
+    await controller.update(me, {
+      preferences: { currency: 'usd' },
+    } as never);
+
+    expect(referenceData.isSupportedCurrency).toHaveBeenCalledWith('USD');
+    expect(users.findByIdAndUpdate).toHaveBeenCalledWith(
+      'u1',
+      { $set: { 'preferences.currency': 'USD' } },
+      { new: true },
+    );
+  });
+
+  it('rejects an unsupported currency with 400 and does not save', async () => {
+    referenceData.isSupportedCurrency.mockResolvedValue(false);
+
+    await expect(
+      controller.update(me, { preferences: { currency: 'ZZZ' } } as never),
+    ).rejects.toThrow(BadRequestException);
+    expect(users.findByIdAndUpdate).not.toHaveBeenCalled();
   });
 });

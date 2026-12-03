@@ -10,7 +10,7 @@ import { MAX_IMAGE_SIZE_BYTES } from '../uploads/image-upload.options.js';
 import { Model, Types, isValidObjectId } from 'mongoose';
 import { randomUUID } from 'node:crypto';
 import { isUUID } from 'class-validator';
-import { Role } from '../common/enums/index.js';
+import { AccountStatus, Role } from '../common/enums/index.js';
 import type { AuthUser } from '../auth/decorators.js';
 import { User } from '../users/schemas/user.schema.js';
 import { BLOG_LIMITS, DEFAULT_POST_STATUS, PostStatus } from './blog.constants.js';
@@ -21,6 +21,7 @@ import { ListPostsQueryDto } from './dto/list-posts-query.dto.js';
 import { UpdatePostDto } from './dto/update-post.dto.js';
 import { Post, PostDocument } from './schemas/post.schema.js';
 import type { PostImage } from './schemas/post.schema.js';
+import { PublicItinerariesService } from '../itineraries/public/public-itineraries.service.js';
 
 function escapeRegex(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -36,6 +37,8 @@ export class BlogService {
     @InjectModel(Post.name) private readonly posts: Model<PostDocument>,
     @InjectModel(User.name) private readonly users: Model<User>,
     private readonly uploads: UploadsService,
+    // Changed by Mohamed Hesham: BLG-12
+    private readonly publicItineraries: PublicItinerariesService,
   ) {}
 
   // BLG-01, BLG-08
@@ -110,6 +113,12 @@ export class BlogService {
       { authorId, status: PostStatus.Published, hidden: false },
       query,
     );
+    // Changed by Mohamed Hesham: BLG-12 - same page/limit as the posts query.
+    const itineraries = await this.publicItineraries.listByAuthor(id, {
+      page: query.page,
+      limit: query.limit,
+      order: 'asc',
+    });
     return {
       author: {
         id: String(author._id),
@@ -118,6 +127,7 @@ export class BlogService {
         joinedAt: author.createdAt,
       },
       posts,
+      itineraries,
     };
   }
 
@@ -125,11 +135,16 @@ export class BlogService {
     filter: Record<string, unknown>,
     query: ListPostsQueryDto,
   ) {
+    // Changed by Mohamed Hesham: ACC-12 (posts only) - hide posts of deactivated authors.
+    const deactivated = await this.users.distinct('_id', { status: AccountStatus.Deactivated });
+    const effectiveFilter = deactivated.length
+      ? { $and: [filter, { authorId: { $nin: deactivated } }] }
+      : filter;
     const skip = (query.page - 1) * query.limit;
     const [items, total] = await Promise.all([
       this.posts
         .aggregate([
-          { $match: filter },
+          { $match: effectiveFilter },
           {
             $addFields: {
               interactionScore: {
@@ -169,7 +184,7 @@ export class BlogService {
           },
         ])
         .exec(),
-      this.posts.countDocuments(filter),
+      this.posts.countDocuments(effectiveFilter),
     ]);
 
     return { items, ...paginationMeta(total, query.page, query.limit) };
@@ -201,16 +216,20 @@ export class BlogService {
       .lean()
       .exec();
     if (!post) throw new NotFoundException('Post not found');
-    const isPublic = post.status === PostStatus.Published && !post.hidden;
-    const isOwner = viewer?.id === String(post.authorId);
     const isAdmin = viewer?.role === Role.Admin;
-    if (!isPublic && !isOwner && !isAdmin) throw new NotFoundException('Post not found');
-
     const author = await this.users
       .findById(post.authorId)
-      .select('firstName lastName')
+      .select('firstName lastName status')
       .lean()
       .exec();
+    // Changed by Mohamed Hesham: ACC-12 (posts only) - 404 to everyone except an admin.
+    if (author?.status === AccountStatus.Deactivated && !isAdmin)
+      throw new NotFoundException('Post not found');
+
+    const isPublic = post.status === PostStatus.Published && !post.hidden;
+    const isOwner = viewer?.id === String(post.authorId);
+    if (!isPublic && !isOwner && !isAdmin) throw new NotFoundException('Post not found');
+
     return {
       _id: post._id,
       title: post.title,

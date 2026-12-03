@@ -1,11 +1,6 @@
 import { PartialType } from '@nestjs/swagger';
-import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsBoolean, IsOptional } from 'class-validator';
 import { CreateAirlineDto } from './create-airline.dto.js';
 
-export class UpdateAirlineDto extends PartialType(CreateAirlineDto) {
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsBoolean()
-  isActive?: boolean;
-}
+// Changed by Mohamed Hesham: ACC-15 - isActive removed; only an admin may
+// deactivate/reactivate a provider (via the admin providers endpoint).
+export class UpdateAirlineDto extends PartialType(CreateAirlineDto) {}

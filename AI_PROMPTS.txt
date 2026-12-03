@@ -505,3 +505,35 @@ Asked Claude to replace my temporary fake audit and notification services with t
 How the output was used:
 Updated the imports and call fields (actorRole, metadata, title) to match the real services, deleted temp-shared-services.ts and changed the session default to 30 in auth.module.ts and auth.controller.ts.
 ================================================
+
+================================================
+Date: 2026-12-03
+Student: Mohamed Hesham
+Tool: Claude Code (Anthropic)
+Related Requirement: FLT-01, FLT-08, FLT-09, ACC-01, ACC-09, ACC-14, GEN-05, ACC-07a, ACC-13, ACC-15, ITN-01, BLG-12, ACC-12
+Prompt:
+Checked each requirement ID against the reviewed requirements sheet first, then
+asked Claude Code to fix eight blockers one at a time on a new branch from
+develop, test-first for each: (1) the airline moderator routes crashing with
+500 because @ProviderScope ran before @Auth, plus removing isActive from the
+moderator-facing UpdateAirlineDto (admin-only, ACC-15); (2) registration
+missing mandatory terms consent and the password rule requiring both cases
+instead of one letter and one digit; (3) PATCH /users/me accepting blank
+names and unsupported currencies; (4) admin account/provider lists defaulting
+to page size 20 instead of 10, and account search not matching a full name;
+(5) a new moderator not being forced to change their temporary password, and
+CreateModeratorDto accepting a providerId that does not exist; (6) itineraries
+accepting an empty countryIds; (7) the author page not including the author's
+public itineraries; (8) posts of deactivated users still showing in lists,
+search, the tag page and the author page, and the single post not 404ing for
+non-admins.
+How the output was used:
+For every fix, reviewed the failing test first to confirm it failed for the
+stated reason, then the passing test after the change, before moving to the
+next item. Ran npx tsc --noEmit, npm run build and the full Vitest suite at
+the end (49 files, 322 tests, up from the 36-file/276-test baseline) and fixed
+one unrelated spec file (payments.service.spec.ts) that needed
+mustChangePassword added to its AuthUser test fixtures after that field became
+part of the AuthUser type. Did not start the app or touch the shared MongoDB
+Atlas database; left everything uncommitted for review.
+================================================

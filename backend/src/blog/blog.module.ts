@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { ItinerariesModule } from '../itineraries/itineraries.module.js';
 import { AdminModerationController } from './admin-moderation.controller.js';
 import { BlogController } from './blog.controller.js';
 import { BlogService } from './blog.service.js';
@@ -26,6 +27,8 @@ import { Post, PostSchema } from './schemas/post.schema.js';
       { name: Like.name, schema: LikeSchema },
       { name: ContentReport.name, schema: ContentReportSchema },
     ]),
+    // Changed by Mohamed Hesham: BLG-12
+    ItinerariesModule,
   ],
   controllers: [
     AdminModerationController,

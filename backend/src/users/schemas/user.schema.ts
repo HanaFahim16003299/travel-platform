@@ -39,6 +39,8 @@ export class User {
   @Prop({ default: false }) mustChangePassword: boolean;
   @Prop() lastLoginAt?: Date;
   @Prop() deactivatedAt?: Date;
+  // Changed by Mohamed Hesham: ACC-01
+  @Prop() termsAcceptedAt?: Date;
 }
 export type UserDocument = HydratedDocument<User>;
 export const UserSchema = SchemaFactory.createForClass(User);

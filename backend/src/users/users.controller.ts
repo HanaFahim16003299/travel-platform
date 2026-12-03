@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   ConflictException,
   Controller,
@@ -21,6 +22,7 @@ import { User } from './schemas/user.schema.js';
 import { DeactivateAccountDto, UpdateProfileDto } from './dto/users.dto.js';
 import { AccountStatus } from '../common/enums/index.js';
 import { FlightBookingsService } from '../flight-bookings/flight-bookings.service.js';
+import { ReferenceDataService } from '../reference-data/reference-data.service.js';
 
 const HIDE = '-tokenVersion -failedLoginAttempts -lockUntil -__v';
 
@@ -31,6 +33,8 @@ export class UsersController {
     @InjectModel(User.name) private users: Model<User>,
     // ACC-12: added by Joumana Hozayen (review B1).
     private readonly flightBookings: FlightBookingsService,
+    // Changed by Mohamed Hesham: ACC-09
+    private readonly referenceData: ReferenceDataService,
   ) {}
 
   @Get('me')
@@ -49,8 +53,13 @@ export class UsersController {
     const set: Record<string, unknown> = {};
     for (const k of ['firstName', 'lastName', 'phone'] as const)
       if (dto[k] !== undefined) set[k] = dto[k];
-    if (dto.preferences?.currency)
-      set['preferences.currency'] = dto.preferences.currency.toUpperCase();
+    if (dto.preferences?.currency) {
+      // Changed by Mohamed Hesham: ACC-09 - save only if every field is valid.
+      const currency = dto.preferences.currency.toUpperCase();
+      if (!(await this.referenceData.isSupportedCurrency(currency)))
+        throw new BadRequestException('Unsupported currency');
+      set['preferences.currency'] = currency;
+    }
     if (dto.preferences?.language)
       set['preferences.language'] = dto.preferences.language;
     return this.users

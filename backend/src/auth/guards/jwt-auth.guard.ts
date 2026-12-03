@@ -33,6 +33,7 @@ export class JwtAuthGuard implements CanActivate {
       id: String(user._id),
       email: user.email,
       role: user.role,
+      mustChangePassword: user.mustChangePassword, // Changed by Mohamed Hesham: ACC-07a-ACC-13
       assignedProvider: user.assignedProvider
         ? { type: user.assignedProvider.type, providerId: String(user.assignedProvider.providerId) }
         : undefined,
