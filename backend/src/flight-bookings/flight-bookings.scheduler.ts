@@ -23,7 +23,8 @@ export class FlightBookingsScheduler {
   }
 
   /** GEN-11: confirmed bookings become COMPLETED after the last flight departs. */
-  @Cron(CronExpression.EVERY_HOUR)
+  // Changed by Mohamed Hesham: GEN-11 - was hourly.
+  @Cron(CronExpression.EVERY_MINUTE)
   completeDeparted() {
     return this.bookings.completeDeparted();
   }

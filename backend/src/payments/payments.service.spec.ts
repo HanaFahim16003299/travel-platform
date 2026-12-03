@@ -64,6 +64,9 @@ describe('PaymentsService & RefundsService', () => {
         _id: PAYMENT_ID,
         ...data,
         save: paymentSave,
+        toObject() {
+          return { ...this };
+        },
       };
     });
     paymentModel.findOne = vi.fn();
@@ -131,6 +134,7 @@ describe('PaymentsService & RefundsService', () => {
         create: vi
           .fn()
           .mockResolvedValue({ id: 'pi_123', client_secret: 'cs_123' }),
+        retrieve: vi.fn().mockResolvedValue({ id: 'pi_old', client_secret: 'cs_old' }),
         cancel: vi.fn().mockResolvedValue({ id: 'pi_123', status: 'canceled' }),
       },
       refunds: {
@@ -195,6 +199,32 @@ describe('PaymentsService & RefundsService', () => {
     );
     expect(res.stripePaymentIntentId).toBe('pi_123');
     expect(res.clientSecret).toBe('cs_123');
+    // Changed by Mohamed Hesham: PAY-01 - the secret is returned but never stored.
+    expect(paymentModel.mock.results[0].value).not.toHaveProperty('clientSecret');
+  });
+
+  it('PAY-01: a still-pending payment gets its client secret from Stripe', async () => {
+    flightGateway.getPayableBooking.mockResolvedValue({
+      id: BOOKING_ID,
+      userId: USER_ID,
+      amount: 100,
+      currency: 'USD',
+      policyAcceptedAt: new Date(),
+    });
+    paymentModel.findOne.mockResolvedValue({
+      status: PaymentStatus.Pending,
+      stripePaymentIntentId: 'pi_old',
+      toObject: () => ({ stripePaymentIntentId: 'pi_old' }),
+    });
+
+    const res = await paymentsService.createPayment(user, {
+      bookingType: BookingType.Flight,
+      bookingId: BOOKING_ID,
+    });
+
+    expect(stripeMock.paymentIntents.retrieve).toHaveBeenCalledWith('pi_old');
+    expect(res).toEqual({ stripePaymentIntentId: 'pi_old', clientSecret: 'cs_old' });
+    expect(stripeMock.paymentIntents.create).not.toHaveBeenCalled();
   });
 
   it('PAY-01: retries a failed payment and increments attemptCount', async () => {
@@ -208,6 +238,9 @@ describe('PaymentsService & RefundsService', () => {
       stripePaymentIntentId: 'pi_old',
       attemptCount: 1,
       save,
+      toObject() {
+        return { ...this };
+      },
     });
     flightGateway.getPayableBooking.mockResolvedValue({
       id: BOOKING_ID,
@@ -228,6 +261,7 @@ describe('PaymentsService & RefundsService', () => {
     );
     expect(stripeMock.paymentIntents.cancel).toHaveBeenCalledWith('pi_old');
     expect(res.stripePaymentIntentId).toBe('pi_new');
+    expect(res.clientSecret).toBe('cs_new');
     expect(res.attemptCount).toBe(2);
     expect(res.status).toBe(PaymentStatus.Pending);
   });

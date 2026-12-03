@@ -15,16 +15,13 @@ vi.mock('../users/schemas/user.schema.js', () => ({
 const reflector = new Reflector();
 
 describe('AuthController password-change exemptions (ACC-07a, ACC-13)', () => {
-  it('exempts change-password, me and logout', () => {
+  it('exempts change-password and me', () => {
     expect(
       reflector.get(MUST_CHANGE_PASSWORD_EXEMPT_KEY, AuthController.prototype.change),
     ).toBe(true);
     expect(reflector.get(MUST_CHANGE_PASSWORD_EXEMPT_KEY, AuthController.prototype.me)).toBe(
       true,
     );
-    expect(
-      reflector.get(MUST_CHANGE_PASSWORD_EXEMPT_KEY, AuthController.prototype.logout),
-    ).toBe(true);
   });
 
   it('does not exempt register or login', () => {
@@ -34,5 +31,24 @@ describe('AuthController password-change exemptions (ACC-07a, ACC-13)', () => {
     expect(
       reflector.get(MUST_CHANGE_PASSWORD_EXEMPT_KEY, AuthController.prototype.login),
     ).toBeFalsy();
+  });
+});
+
+// Added by Mohamed Hesham: ACC-06 - logout must clear cookies even when the session is dead.
+describe('AuthController.logout (ACC-06)', () => {
+  it('has no guard in front of it', () => {
+    expect(Reflect.getMetadata('__guards__', AuthController.prototype.logout)).toBeUndefined();
+  });
+
+  it('revokes the session in the cookies and always clears them', async () => {
+    const auth = { logoutSession: vi.fn().mockResolvedValue(undefined) };
+    const res = { clearCookie: vi.fn() };
+    const controller = new AuthController(auth as never, {} as never);
+    const req = { cookies: { refresh_token: 'expired' } };
+
+    await controller.logout(req as never, res as never);
+
+    expect(auth.logoutSession).toHaveBeenCalledWith(req.cookies);
+    expect(res.clearCookie).toHaveBeenCalledTimes(2);
   });
 });

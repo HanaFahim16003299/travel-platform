@@ -27,10 +27,11 @@ export class ActivitiesService {
 
   async update(user: AuthUser, id: string, dto: UpdateActivityDto) {
     const activity = await this.access.loadEntry(this.model, id, user, 'Activity');
-    const price = await this.price(
-      dto.cost === undefined ? activity.cost : dto.cost,
-      dto.currency ?? activity.currency,
-    );
+    const cost = dto.cost === undefined ? activity.cost : dto.cost;
+    // Added by Mohamed Hesham: ITN-10 - say so instead of silently dropping the currency.
+    if (dto.currency && dto.cost === undefined && (cost === undefined || cost === null))
+      throw new BadRequestException('cost is required when there is a currency');
+    const price = await this.price(cost, dto.currency ?? activity.currency);
     activity.set({ ...definedOnly(dto), ...price });
     await activity.save();
     return activity;

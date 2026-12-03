@@ -7,7 +7,7 @@ import { User, UserDocument } from '../users/schemas/user.schema.js';
 import { AccountStatus, Role } from '../common/enums/index.js';
 import { ChangePasswordDto, LoginDto, RegisterDto } from './dto/auth.dto.js';
 // Added by Mohamed Hesham: ACC-19
-import { signSession } from './session.js';
+import { readSession, signSession } from './session.js';
 
 // ACC-05: CHECK the Excel sheet for the exact numbers.
 const MAX_FAILED_ATTEMPTS = Number(process.env.MAX_FAILED_LOGINS ?? 5);
@@ -70,8 +70,14 @@ export class AuthService {
     return signSession(this.jwt, { sub: String(user._id), role: user.role, tv: user.tokenVersion });
   }
 
-  async logout(userId: string) {
-    await this.users.updateOne({ _id: userId }, { $inc: { tokenVersion: 1 } }); // server-side invalidation
+  // Changed by Mohamed Hesham: ACC-06 - revokes the session carried by the cookies, if any.
+  async logoutSession(cookies?: Record<string, string | undefined>) {
+    const session = await readSession(this.jwt, cookies ?? {});
+    if (!session) return;
+    await this.users.updateOne(
+      { _id: session.sub, tokenVersion: session.tv },
+      { $inc: { tokenVersion: 1 } }, // server-side invalidation
+    );
   }
 
   async changePassword(userId: string, dto: ChangePasswordDto) {

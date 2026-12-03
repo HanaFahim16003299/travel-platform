@@ -18,10 +18,7 @@ import { DELETED_USER, isDeactivated } from '../common/utils/deleted-user.js';
 import { CreateCommentDto } from './dto/create-comment.dto.js';
 import { ListCommentsQueryDto } from './dto/list-comments-query.dto.js';
 import { UpdateCommentDto } from './dto/update-comment.dto.js';
-
-function paginationMeta(total: number, page: number, limit: number) {
-  return { total, page, limit, totalPages: Math.ceil(total / limit) };
-}
+import { buildMeta } from '../common/utils/pagination.js';
 
 @Injectable()
 export class CommentsService {
@@ -94,7 +91,8 @@ export class CommentsService {
         updatedAt: comment.updatedAt,
       };
     });
-    return { items, ...paginationMeta(total, query.page, query.limit) };
+    // Changed by Mohamed Hesham: GEN-05 - same list shape everywhere.
+    return { data: items, meta: buildMeta(total, query.page, query.limit) };
   }
 
   // GEN-10

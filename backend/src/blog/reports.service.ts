@@ -29,6 +29,7 @@ import type { ModerationTarget } from './moderation-target.js';
 // Added by Mohamed Hesham: ACC-12
 import { User } from '../users/schemas/user.schema.js';
 import { assertPostAuthorActive } from './post-author.js';
+import { buildMeta } from '../common/utils/pagination.js';
 
 function isDuplicateKeyError(error: unknown): boolean {
   return (
@@ -37,10 +38,6 @@ function isDuplicateKeyError(error: unknown): boolean {
     'code' in error &&
     error.code === 11000
   );
-}
-
-function paginationMeta(total: number, page: number, limit: number) {
-  return { total, page, limit, totalPages: Math.ceil(total / limit) };
 }
 
 @Injectable()
@@ -120,7 +117,8 @@ export class ReportsService {
         };
       }),
     );
-    return { items, ...paginationMeta(total, query.page, query.limit) };
+    // Changed by Mohamed Hesham: GEN-05 - same list shape everywhere.
+    return { data: items, meta: buildMeta(total, query.page, query.limit) };
   }
 
   // GEN-07, GEN-10

@@ -24,13 +24,10 @@ import type { PostImage } from './schemas/post.schema.js';
 // Added by Mohamed Hesham: BLG-06
 import { Like, LikeDocument } from './schemas/like.schema.js';
 import { PublicItinerariesService } from '../itineraries/public/public-itineraries.service.js';
+import { buildMeta } from '../common/utils/pagination.js';
 
 function escapeRegex(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function paginationMeta(total: number, page: number, limit: number) {
-  return { total, page, limit, totalPages: Math.ceil(total / limit) };
 }
 
 @Injectable()
@@ -191,7 +188,8 @@ export class BlogService {
       this.posts.countDocuments(effectiveFilter),
     ]);
 
-    return { items, ...paginationMeta(total, query.page, query.limit) };
+    // Changed by Mohamed Hesham: GEN-05 - same list shape everywhere.
+    return { data: items, meta: buildMeta(total, query.page, query.limit) };
   }
 
   // BLG-03
@@ -209,7 +207,8 @@ export class BlogService {
         .exec(),
       this.posts.countDocuments(filter),
     ]);
-    return { items, ...paginationMeta(total, query.page, query.limit) };
+    // Changed by Mohamed Hesham: GEN-05 - same list shape everywhere.
+    return { data: items, meta: buildMeta(total, query.page, query.limit) };
   }
 
   // BLG-02

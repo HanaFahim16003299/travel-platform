@@ -14,7 +14,8 @@ export class HotelBookingsScheduler {
   }
 
   /** HTL-23, GEN-11: Confirmed stays become Completed after check-out. */
-  @Cron(CronExpression.EVERY_HOUR)
+  // Changed by Mohamed Hesham: GEN-11 - was hourly.
+  @Cron(CronExpression.EVERY_MINUTE)
   completeStays() {
     return this.bookings.completePastStays();
   }

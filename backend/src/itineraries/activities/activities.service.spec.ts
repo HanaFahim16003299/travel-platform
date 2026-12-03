@@ -71,6 +71,19 @@ describe('ActivitiesService (ITN-10)', () => {
     expect(doc?.currency).toBeUndefined();
   });
 
+  // Added by Mohamed Hesham: ITN-10
+  it('rejects a currency sent for an activity that has no cost', async () => {
+    const { service, doc } = setup({ name: 'Walk', description: 'Free' });
+    await expect(service.update(user, 'a1', { currency: 'EUR' })).rejects.toThrow('cost is required');
+    expect(doc?.save).not.toHaveBeenCalled();
+  });
+
+  it('changes the currency of an activity that has a cost', async () => {
+    const { service, doc } = setup({ cost: 5, currency: 'USD' });
+    await service.update(user, 'a1', { currency: 'EUR' });
+    expect(doc).toMatchObject({ cost: 5, currency: 'EUR' });
+  });
+
   it('leaves fields that were not sent (a DTO instance carries them as undefined)', async () => {
     const { service, doc } = setup({ name: 'Museum', description: 'Art', cost: 5, currency: 'EUR' });
     await service.update(user, 'a1', { time: '10:00', name: undefined, description: undefined });
