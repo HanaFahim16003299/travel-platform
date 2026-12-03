@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+// Changed by Mohamed Hesham: ObjectId schema type (MongooseSchema.Types.ObjectId).
+import { HydratedDocument, Types, Schema as MongooseSchema } from 'mongoose';
 import { User } from '../../users/schemas/user.schema.js';
 import { BLOG_LIMITS, DEFAULT_POST_STATUS, PostStatus } from '../blog.constants.js';
 
@@ -33,7 +34,7 @@ export class Post {
   @Prop({ type: [PostImageSchema], default: [] })
   images: PostImage[];
 
-  @Prop({ type: Types.ObjectId, ref: User.name, required: true, index: true })
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: User.name, required: true, index: true })
   authorId: Types.ObjectId;
 
   @Prop({ type: String, enum: PostStatus, default: DEFAULT_POST_STATUS, index: true })

@@ -54,6 +54,11 @@ import {
 } from '../common/dto/pagination-query.dto.js';
 
 import { buildMeta } from '../common/utils/pagination.js';
+// Added by Mohamed Hesham: GEN-10
+import type { AuthUser } from '../auth/decorators.js';
+import { Role } from '../common/enums/index.js';
+// Added by Mohamed Hesham: ACC-12
+import { DELETED_USER, isDeactivated } from '../common/utils/deleted-user.js';
 
 @Injectable()
 export class ReviewsService {
@@ -109,17 +114,10 @@ export class ReviewsService {
           );
         }
 
-        // Only confirmed bookings are eligible
-        if (booking.status !== BookingStatus.Confirmed) {
+        // Changed by Mohamed Hesham: HTL-23, only Completed reservations.
+        if (booking.status !== BookingStatus.Completed) {
           throw new BadRequestException(
-            'Only confirmed bookings can receive reviews',
-          );
-        }
-
-        // The stay must have ended
-        if (booking.checkOut.getTime() > Date.now()) {
-          throw new BadRequestException(
-            'You can only review a hotel after completing your stay',
+            'Only completed reservations can be reviewed',
           );
         }
 
@@ -259,12 +257,41 @@ export class ReviewsService {
       'review',
     );
 
+    // Changed by Mohamed Hesham: GEN-10 - the deletion itself is shared with admins.
+    await this.deleteReview(validReviewId, (authorId) => {
+      // Verify review ownership
+      if (authorId !== ownerId) {
+        throw new ForbiddenException(
+          'You can only delete your own reviews',
+        );
+      }
+    });
+
+    return {
+      message: 'Review deleted successfully',
+    };
+  }
+
+  // Added by Mohamed Hesham: GEN-10 - returns the author's id.
+  async removeAsAdmin(reviewId: string) {
+    return this.deleteReview(
+      this.validateId(reviewId, 'review'),
+      () => {},
+    );
+  }
+
+  // Added by Mohamed Hesham: GEN-10
+  private async deleteReview(
+    reviewId: string,
+    assertAllowed: (authorId: string) => void,
+  ): Promise<string> {
     const session = await this.connection.startSession();
+    let authorId = '';
 
     try {
-      return await session.withTransaction(async () => {
+      await session.withTransaction(async () => {
         const review = await this.reviewModel
-          .findById(validReviewId)
+          .findById(reviewId)
           .session(session);
 
         if (!review) {
@@ -273,12 +300,8 @@ export class ReviewsService {
           );
         }
 
-        // Verify review ownership
-        if (String(review.userId) !== ownerId) {
-          throw new ForbiddenException(
-            'You can only delete your own reviews',
-          );
-        }
+        authorId = String(review.userId);
+        assertAllowed(authorId);
 
         const hotelId = String(review.hotelId);
 
@@ -293,14 +316,12 @@ export class ReviewsService {
           hotelId,
           session,
         );
-
-        return {
-          message: 'Review deleted successfully',
-        };
       });
     } finally {
       await session.endSession();
     }
+
+    return authorId;
   }
 
   // ==========================================
@@ -311,6 +332,8 @@ export class ReviewsService {
   async findByHotel(
     hotelId: string,
     query: PaginationQueryDto,
+    // Added by Mohamed Hesham: GEN-10
+    viewer?: AuthUser,
   ) {
     const validHotelId = this.validateId(
       hotelId,
@@ -357,17 +380,21 @@ export class ReviewsService {
       ? (order === 'asc' ? 1 : -1)
       : -1;
 
+    // Changed by Mohamed Hesham: GEN-10
     const filter = {
       hotelId: hotel._id,
+      ...this.visibleTo(viewer),
     };
 
     const [data, total] = await Promise.all([
       this.reviewModel
         .find(filter)
         .select(
-          'userId hotelId rating comment createdAt updatedAt',
+          // Changed by Mohamed Hesham: GEN-10 - includes hidden.
+          'userId hotelId rating comment hidden createdAt updatedAt',
         )
-        .populate('userId', 'firstName lastName')
+        // Changed by Mohamed Hesham: ACC-12
+        .populate('userId', 'firstName lastName status')
         .sort({
           [sortField]: direction,
           _id: direction,
@@ -382,9 +409,33 @@ export class ReviewsService {
     return {
       averageRating: hotel.averageRating,
       reviewCount: hotel.reviewCount,
-      data,
+      // Changed by Mohamed Hesham: ACC-12
+      data: data.map((review) => this.withPublicAuthor(review)),
       meta: buildMeta(total, page, limit),
     };
+  }
+
+  // Added by Mohamed Hesham: ACC-12 - never exposes the account status.
+  private withPublicAuthor<T extends { userId: unknown }>(review: T) {
+    const author = review.userId as {
+      _id?: unknown;
+      firstName?: string;
+      lastName?: string;
+      status?: string;
+    } | null;
+    if (!author) return review;
+    const userId = isDeactivated(author)
+      ? { _id: null, ...DELETED_USER }
+      : { _id: author._id, firstName: author.firstName, lastName: author.lastName };
+    return { ...review, userId };
+  }
+
+  // Added by Mohamed Hesham: GEN-10 - hidden reviews: their author and admins only.
+  private visibleTo(viewer?: AuthUser) {
+    if (viewer?.role === Role.Admin) return {};
+    const notHidden = { hidden: { $ne: true } };
+    if (!viewer) return notHidden;
+    return { $or: [notHidden, { userId: viewer.id }] };
   }
 
   // ==========================================

@@ -209,13 +209,20 @@ export class PaymentsService {
 
   async cancelPendingPaymentForBooking(bookingType: BookingType, bookingId: string) {
     if (!isValidObjectId(bookingId)) return;
-    const payment = await this.paymentModel.findOne({
+    // Changed by Mohamed Hesham: PAY-01 - a Failed attempt's intent can still be paid, so
+    // every unpaid intent of the booking is cancelled.
+    const payments = await this.paymentModel.find({
       bookingType,
       bookingId: new Types.ObjectId(bookingId),
-      status: { $in: [PaymentStatus.Pending, PaymentStatus.Processing] },
+      status: {
+        $in: [PaymentStatus.Pending, PaymentStatus.Processing, PaymentStatus.Failed],
+      },
     });
-    if (!payment) return;
+    for (const payment of payments) await this.cancelUnpaidPayment(payment);
+  }
 
+  // Added by Mohamed Hesham: PAY-01
+  private async cancelUnpaidPayment(payment: PaymentDocument) {
     if (payment.stripePaymentIntentId && this.stripe) {
       try {
         await this.stripe.paymentIntents.cancel(payment.stripePaymentIntentId);

@@ -6,11 +6,15 @@ import type { AuthUser } from '../../auth/decorators.js';
 import { assertOwner } from '../../common/ownership.js';
 import { AccountStatus } from '../../common/enums/index.js';
 import { buildMeta } from '../../common/utils/pagination.js';
+// Changed by Mohamed Hesham: ITN-14
+import { PLATFORM_CURRENCY } from '../../common/constants/currency.js';
 import { ITINERARY_CHILD_KEYS, ITINERARY_CHILD_MODELS, ItineraryVisibility } from '../itinerary.constants.js';
 import { Itinerary, type ItineraryDocument } from '../schemas/itinerary.schema.js';
 import { copyChildForClone } from '../domain/clone.js';
 import { type DayInput, renumberDays } from '../domain/days.js';
 import { presentItinerary } from '../domain/presenter.js';
+// Changed by Mohamed Hesham: ITN-12
+import { deleteUnreferencedImages } from '../activities/activity-image-files.js';
 import { skipFor } from '../domain/search.js';
 import { assertObjectId } from './http-guards.js';
 
@@ -147,6 +151,13 @@ export class ItineraryStore {
     return Airport ? Airport.findById(id).lean<Plain>() : undefined;
   }
 
+  // Changed by Mohamed Hesham: ITN-14, ITN-18
+  /** The currency chosen in the user's profile (ACC-09). */
+  async preferredCurrency(userId: string): Promise<string> {
+    const user = await this.optionalModel('User')?.findById(userId, { 'preferences.currency': 1 }).lean<Plain>();
+    return user?.preferences?.currency ?? PLATFORM_CURRENCY;
+  }
+
   // ---------------------------------------------------------------- children (Hana Fahim's activities/budgets)
 
   async loadChildren(itineraryId: unknown): Promise<Record<string, unknown[]>> {
@@ -158,13 +169,21 @@ export class ItineraryStore {
   }
 
   async deleteChildren(filter: { itineraryId?: unknown; dayId?: unknown }) {
-    for (const [, model] of this.childModels()) await model.deleteMany(filter);
+    // Changed by Mohamed Hesham: ITN-12 - activities also leave image files behind
+    for (const [name, model] of this.childModels()) {
+      const images: string[] = name === 'Activity' ? await model.distinct('images', filter) : [];
+      await model.deleteMany(filter);
+      await deleteUnreferencedImages(model, images);
+    }
   }
 
   async copyChildren(fromId: unknown, toId: Types.ObjectId, dayIdMap: Map<string, Types.ObjectId>) {
     for (const [, model] of this.childModels()) {
       const docs = await model.find({ itineraryId: fromId }).lean<Plain[]>();
-      if (docs.length) await model.insertMany(docs.map((d) => copyChildForClone(d, toId, dayIdMap)));
+      // Changed by Mohamed Hesham: ITN-21 - skip leftovers of days that no longer exist
+      const onExistingDays = docs.filter((d) => dayIdMap.has(String(d.dayId)));
+      if (onExistingDays.length)
+        await model.insertMany(onExistingDays.map((d) => copyChildForClone(d, toId, dayIdMap)));
     }
   }
 

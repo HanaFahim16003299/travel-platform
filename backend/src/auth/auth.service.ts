@@ -6,6 +6,8 @@ import bcrypt from 'bcrypt';
 import { User, UserDocument } from '../users/schemas/user.schema.js';
 import { AccountStatus, Role } from '../common/enums/index.js';
 import { ChangePasswordDto, LoginDto, RegisterDto } from './dto/auth.dto.js';
+// Added by Mohamed Hesham: ACC-19
+import { signSession } from './session.js';
 
 // ACC-05: CHECK the Excel sheet for the exact numbers.
 const MAX_FAILED_ATTEMPTS = Number(process.env.MAX_FAILED_LOGINS ?? 5);
@@ -29,6 +31,7 @@ export class AuthService {
       email, firstName: dto.firstName, lastName: dto.lastName,
       passwordHash: await bcrypt.hash(dto.password, 12),
       role: Role.User, // role is never taken from the request body
+      termsAcceptedAt: new Date(), // Changed by Mohamed Hesham: ACC-01 - acceptTerms is required and must be true to reach here
     });
     return this.sanitize(user);
   }
@@ -58,11 +61,13 @@ export class AuthService {
 
     user.failedLoginAttempts = 0; user.lockUntil = undefined; user.lastLoginAt = new Date();
     await user.save();
-    return { token: this.sign(user), user: this.sanitize(user) };
+    // Changed by Mohamed Hesham: ACC-19
+    return { session: this.sign(user), user: this.sanitize(user) };
   }
 
   sign(user: UserDocument) {
-    return this.jwt.sign({ sub: String(user._id), role: user.role, tv: user.tokenVersion });
+    // Changed by Mohamed Hesham: ACC-19 - access and refresh tokens.
+    return signSession(this.jwt, { sub: String(user._id), role: user.role, tv: user.tokenVersion });
   }
 
   async logout(userId: string) {

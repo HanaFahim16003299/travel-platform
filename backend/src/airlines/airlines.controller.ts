@@ -25,22 +25,26 @@ export class AirlinesController {
   }
 
   @Patch(':id')
-  @Auth(Role.AirlineModerator)
+  // Changed by Mohamed Hesham: FLT-01-FLT-08-FLT-09 - ProviderScope must be
+  // above Auth so the login guard runs before the provider guard.
   @ProviderScope(ProviderType.Airline)
+  @Auth(Role.AirlineModerator)
   update(@Param('id') id: string, @Body() dto: UpdateAirlineDto) {
     return this.airlinesService.update(id, dto);
   }
 
   @Put(':id/baggage-policy')
-  @Auth(Role.AirlineModerator)
+  // Changed by Mohamed Hesham: FLT-01-FLT-08-FLT-09
   @ProviderScope(ProviderType.Airline)
+  @Auth(Role.AirlineModerator)
   updateBaggagePolicy(@Param('id') id: string, @Body() dto: BaggagePolicyDto) {
     return this.airlinesService.updateBaggagePolicy(id, dto);
   }
 
   @Put(':id/cancellation-policy')
-  @Auth(Role.AirlineModerator)
+  // Changed by Mohamed Hesham: FLT-01-FLT-08-FLT-09
   @ProviderScope(ProviderType.Airline)
+  @Auth(Role.AirlineModerator)
   updateCancellationPolicy(
     @Param('id') id: string,
     @Body() dto: CancellationPolicyDto,

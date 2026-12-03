@@ -7,6 +7,9 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types, isValidObjectId } from 'mongoose';
 import { PostStatus } from './blog.constants.js';
+// Added by Mohamed Hesham: ACC-12
+import { User } from '../users/schemas/user.schema.js';
+import { assertPostAuthorActive } from './post-author.js';
 import { Like, LikeDocument } from './schemas/like.schema.js';
 import { Post, PostDocument } from './schemas/post.schema.js';
 
@@ -24,6 +27,8 @@ export class LikesService {
   constructor(
     @InjectModel(Like.name) private readonly likes: Model<LikeDocument>,
     @InjectModel(Post.name) private readonly posts: Model<PostDocument>,
+    // Added by Mohamed Hesham: ACC-12
+    @InjectModel(User.name) private readonly users: Model<User>,
   ) {}
 
   // BLG-06
@@ -79,10 +84,12 @@ export class LikesService {
   private async findPublicPost(postId: Types.ObjectId) {
     const post = await this.posts
       .findOne({ _id: postId, status: PostStatus.Published, hidden: false })
-      .select('_id')
+      // Changed by Mohamed Hesham: ACC-12
+      .select('_id authorId')
       .lean()
       .exec();
     if (!post) throw new NotFoundException('Post not found');
+    await assertPostAuthorActive(this.users, post.authorId);
   }
 
   private validatePostId(id: string) {

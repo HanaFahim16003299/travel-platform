@@ -329,3 +329,55 @@ describe('RoomsService', () => {
     });
   });
 });
+
+// Added by Mohamed Hesham: HTL-05, HTL-06, the moderator's room list.
+describe('RoomsService.listRooms', () => {
+  const ID = '507f1f77bcf86cd799439011';
+
+  function setup(hotel: unknown = true) {
+    const rows = [{ name: '101', isActive: false }];
+    const chain = {
+      sort: vi.fn().mockReturnThis(),
+      skip: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      lean: vi.fn().mockResolvedValue(rows),
+    };
+    const hotels = { exists: vi.fn().mockResolvedValue(hotel) };
+    const rooms = {
+      find: vi.fn().mockReturnValue(chain),
+      countDocuments: vi.fn().mockResolvedValue(11),
+    };
+    const service = new RoomsService(
+      hotels as never,
+      rooms as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    return { service, rooms, chain, rows };
+  }
+
+  it('pages every room of that hotel, inactive ones included', async () => {
+    const { service, rooms, chain, rows } = setup();
+    const result = await service.listRooms(ID, {
+      page: 2,
+      limit: 10,
+      order: 'asc',
+    });
+    expect(rooms.find).toHaveBeenCalledWith({ hotelId: ID });
+    expect(rooms.countDocuments).toHaveBeenCalledWith({ hotelId: ID });
+    expect(chain.skip).toHaveBeenCalledWith(10);
+    expect(chain.limit).toHaveBeenCalledWith(10);
+    expect(result).toEqual({
+      data: rows,
+      meta: { total: 11, page: 2, limit: 10, totalPages: 2 },
+    });
+  });
+
+  it('throws 404 for an unknown or inactive hotel', async () => {
+    const { service } = setup(null);
+    await expect(
+      service.listRooms(ID, { page: 1, limit: 10, order: 'asc' }),
+    ).rejects.toThrow(NotFoundException);
+  });
+});

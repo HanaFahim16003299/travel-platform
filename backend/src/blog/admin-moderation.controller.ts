@@ -51,8 +51,9 @@ export class AdminModerationController {
   // GEN-07, GEN-10
   @Delete('content/:type/:id')
   @Auth(Role.Admin)
-  @ApiOperation({ summary: 'Delete a post or comment directly' })
-  @ApiParam({ name: 'type', description: 'Content type: post or comment' })
+  // Changed by Mohamed Hesham: GEN-10
+  @ApiOperation({ summary: 'Delete a post, comment, review or itinerary directly' })
+  @ApiParam({ name: 'type', description: 'Content type: post, comment, review or itinerary' })
   @ApiParam({ name: 'id', description: 'Content MongoDB id' })
   @ApiOkResponse({ description: 'Content and dependent post content deleted' })
   @ApiBadRequestResponse({ description: 'Invalid content type or id' })
@@ -63,5 +64,27 @@ export class AdminModerationController {
     @Param('id') id: string,
   ) {
     return this.reportsService.deleteContent(admin.id, params.type, id);
+  }
+
+  // Added by Mohamed Hesham: GEN-07, GEN-10
+  @Patch('content/:type/:id/hide')
+  @Auth(Role.Admin)
+  @ApiOperation({ summary: 'Hide a post, comment, review or itinerary without a report' })
+  @ApiOkResponse({ description: 'Content hidden' })
+  @ApiBadRequestResponse({ description: 'Invalid content type or id' })
+  @ApiNotFoundResponse({ description: 'Content not found' })
+  hideContent(@CurrentUser() admin: AuthUser, @Param() params: ReportTargetParamDto) {
+    return this.reportsService.hideContent(admin.id, params.type, params.id);
+  }
+
+  // Added by Mohamed Hesham: GEN-10
+  @Get('content/:type/:id')
+  @Auth(Role.Admin)
+  @ApiOperation({ summary: 'View one post, comment, review or itinerary, hidden or not' })
+  @ApiOkResponse({ description: 'The content' })
+  @ApiBadRequestResponse({ description: 'Invalid content type or id' })
+  @ApiNotFoundResponse({ description: 'Content not found' })
+  viewContent(@Param() params: ReportTargetParamDto) {
+    return this.reportsService.viewContent(params.type, params.id);
   }
 }

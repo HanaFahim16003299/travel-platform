@@ -8,7 +8,12 @@ import {
   Body,
   Param,
   Query,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
+
+// Added by Mohamed Hesham: GEN-10
+import { OptionalJwtAuthGuard } from '../blog/optional-jwt-auth.guard.js';
 
 import {
   ApiTags,
@@ -110,6 +115,8 @@ export class ReviewsController {
   // HTL-24: List reviews
   // No authentication required
   @Get('hotels/:id/reviews')
+  // Added by Mohamed Hesham: GEN-10 - knows the viewer when there is one.
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({
     summary: 'List public reviews for a hotel',
   })
@@ -120,10 +127,12 @@ export class ReviewsController {
   findByHotel(
     @Param('id') hotelId: string,
     @Query() query: PaginationQueryDto,
+    @Req() request: { user?: AuthUser },
   ) {
     return this.reviewsService.findByHotel(
       hotelId,
       query,
+      request.user,
     );
   }
 }

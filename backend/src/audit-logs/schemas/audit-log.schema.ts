@@ -1,11 +1,12 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument, Types } from 'mongoose';
+// Changed by Mohamed Hesham: ObjectId schema type (MongooseSchema.Types.ObjectId).
+import { HydratedDocument, Types, Schema as MongooseSchema } from 'mongoose';
 
 export type AuditLogDocument = HydratedDocument<AuditLog>;
 
 @Schema({ timestamps: { createdAt: true, updatedAt: false } })
 export class AuditLog {
-  @Prop({ type: Types.ObjectId, ref: 'User', index: true })
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'User', index: true })
   actor?: Types.ObjectId;
 
   @Prop({ type: String })

@@ -1,12 +1,12 @@
 
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 import {
   IsInt,
   IsString,
   Min,
   Max,
-  MinLength,
+  ValidateIf,
   MaxLength,
 } from 'class-validator';
 
@@ -23,16 +23,16 @@ export class CreateReviewDto {
   @Max(5)
   rating: number;
 
-  @ApiProperty({
+  // Changed by Mohamed Hesham: HTL-23, the review text is optional.
+  @ApiPropertyOptional({
     example: 'Excellent hotel and very comfortable rooms.',
-    minLength: 1,
     maxLength: 1000,
   })
+  @ValidateIf((_, value) => value !== undefined)
   @Transform(({ value }) =>
     typeof value === 'string' ? value.trim() : value,
   )
   @IsString()
-  @MinLength(1)
   @MaxLength(1000)
-  comment: string;
+  comment?: string;
 }

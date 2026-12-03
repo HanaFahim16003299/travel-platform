@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BookingType } from '../payments/enums/payment.enums.js';
 import { AdminBookingsService } from './admin-bookings.service.js';
 
+// Changed by Mohamed Hesham: ACC-17 - its imports pull schemas Vitest cannot build.
+vi.mock('./booking-names.service.js', () => ({ BookingNamesService: class {} }));
+
 describe('AdminBookingsService', () => {
   let service: AdminBookingsService;
   let flightModel: any;
@@ -11,7 +14,10 @@ describe('AdminBookingsService', () => {
   beforeEach(() => {
     flightModel = { find: vi.fn() };
     hotelModel = { find: vi.fn() };
-    service = new AdminBookingsService(flightModel, hotelModel);
+    // Changed by Mohamed Hesham: ACC-17 - names are covered by booking-names.service.spec.
+    service = new AdminBookingsService(flightModel, hotelModel, {
+      withNames: async (rows: unknown[]) => rows,
+    } as never);
   });
 
   it('ACC-17: merges, sorts by createdAt desc, and paginates flight and hotel bookings', async () => {

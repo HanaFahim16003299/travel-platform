@@ -42,11 +42,15 @@ export class Review {
 
   @Prop({
     type: String,
-    required: true,
     trim: true,
     maxlength: 1000,
   })
-  comment: string;
+  // Changed by Mohamed Hesham: HTL-23, optional.
+  comment?: string;
+
+  // Added by Mohamed Hesham: GEN-10 - hidden by an admin; visible to its author and admins.
+  @Prop({ type: Boolean, default: false })
+  hidden?: boolean;
 
   createdAt: Date;
   updatedAt: Date;

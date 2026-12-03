@@ -21,6 +21,7 @@ describe('Departed flight status (FLT-30)', () => {
       flightModel as never,
       {} as never,
       {} as never,
+      {} as never,
     );
   });
 

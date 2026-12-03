@@ -2,6 +2,26 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { FlightsModule } from '../flights/flights.module.js';
 import { Itinerary, ItinerarySchema } from './schemas/itinerary.schema.js';
+// Changed by Mohamed Hesham: ITN-10
+import { Activity, ActivitySchema } from './schemas/activity.schema.js';
+import { ItineraryAccess } from './shared/itinerary-access.service.js';
+import { ActivitiesService } from './activities/activities.service.js';
+import { ActivitiesController } from './activities/activities.controller.js';
+// Changed by Mohamed Hesham: ITN-12
+import { ActivityImagesService } from './activities/activity-images.service.js';
+import { ActivityImagesController } from './activities/activity-images.controller.js';
+// Changed by Mohamed Hesham: ITN-14
+import { BudgetEntry, BudgetEntrySchema } from './schemas/budget-entry.schema.js';
+import { BudgetsService } from './budgets/budgets.service.js';
+import { BudgetsController } from './budgets/budgets.controller.js';
+// Changed by Mohamed Hesham: ITN-16
+import { TransportCost, TransportCostSchema } from './schemas/transport-cost.schema.js';
+import { TransportCostsService } from './budgets/transport-costs.service.js';
+import { TransportCostsController } from './budgets/transport-costs.controller.js';
+import { BudgetSummaryService } from './budgets/budget-summary.service.js';
+import { BudgetSummaryController } from './budgets/budget-summary.controller.js';
+// Changed by Mohamed Hesham: ITN-18
+import { ExchangeRatesModule } from '../exchange-rates/exchange-rates.module.js';
 import { ItineraryStore } from './shared/itinerary-store.service.js';
 import { ItinerariesService } from './core/itineraries.service.js';
 import { ItinerariesController } from './core/itineraries.controller.js';
@@ -22,11 +42,28 @@ import { ItineraryModerationService } from './moderation/itinerary-moderation.se
  */
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: Itinerary.name, schema: ItinerarySchema }]),
+    // Changed by Mohamed Hesham: ITN-10 - child models listed in ITINERARY_CHILD_MODELS.
+    MongooseModule.forFeature([
+      { name: Itinerary.name, schema: ItinerarySchema },
+      { name: Activity.name, schema: ActivitySchema },
+      { name: BudgetEntry.name, schema: BudgetEntrySchema },
+      { name: TransportCost.name, schema: TransportCostSchema },
+    ]),
     FlightsModule, // ITN-26 reuses FlightsService.search (exported by Mahmoud)
+    ExchangeRatesModule, // Changed by Mohamed Hesham: ITN-18
   ],
   // Public first: its fixed paths ("public/search") are registered before any ":id" path.
-  controllers: [PublicItinerariesController, ItineraryTravelController, ItineraryDaysController, ItinerariesController],
+  controllers: [
+    PublicItinerariesController,
+    ItineraryTravelController,
+    ItineraryDaysController,
+    ItinerariesController,
+    ActivitiesController,
+    BudgetsController,
+    TransportCostsController,
+    BudgetSummaryController,
+    ActivityImagesController,
+  ],
   providers: [
     ItineraryStore,
     ItinerariesService,
@@ -34,6 +71,12 @@ import { ItineraryModerationService } from './moderation/itinerary-moderation.se
     PublicItinerariesService,
     ItineraryTravelService,
     ItineraryModerationService,
+    ItineraryAccess,
+    ActivitiesService,
+    BudgetsService,
+    TransportCostsService,
+    BudgetSummaryService,
+    ActivityImagesService,
   ],
   // For teammates: Hana Fahim (store.loadOwned for activities/budgets),
   // Mohamed Elhamy (moderation for GEN-10, publicItineraries.listByAuthor for BLG-12).

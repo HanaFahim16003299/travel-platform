@@ -8,6 +8,7 @@ import {
 import { Flight, FlightSchema } from './schemas/flight.schema.js';
 import { FlightsController } from './flights.controller.js';
 import { FlightsService } from './flights.service.js';
+import { AirlineFlightsController } from './airline-flights.controller.js';
 import { FlightCancellationHooks } from './flight-cancellation.hooks.js';
 import { FlightsScheduler } from './flights.scheduler.js';
 
@@ -20,7 +21,8 @@ import { FlightsScheduler } from './flights.scheduler.js';
       { name: FlightBooking.name, schema: FlightBookingSchema },
     ]),
   ],
-  controllers: [FlightsController],
+  // Changed by Mohamed Hesham: FLT-29 - airline flight list.
+  controllers: [FlightsController, AirlineFlightsController],
   // FlightCancellationHooks: FLT-06 listeners, added by Joumana Hozayen (review A3).
   // FlightsScheduler: FLT-30 Departed status (Joumana Hozayen, review C7).
   providers: [FlightsService, FlightCancellationHooks, FlightsScheduler],

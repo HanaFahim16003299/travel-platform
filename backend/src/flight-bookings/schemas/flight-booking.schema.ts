@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Types } from 'mongoose';
+// Changed by Mohamed Hesham: ObjectId schema type (MongooseSchema.Types.ObjectId).
+import { Types, Schema as MongooseSchema } from 'mongoose';
 import type { HydratedDocument } from 'mongoose';
 import {
   FlightBookingStatus,
@@ -35,15 +36,15 @@ const PassengerSchema = SchemaFactory.createForClass(Passenger);
  */
 @Schema({ _id: false })
 export class Segment {
-  @Prop({ type: Types.ObjectId, ref: 'Flight', required: true })
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Flight', required: true })
   flightId: Types.ObjectId;
-  @Prop({ type: Types.ObjectId, required: true }) cabinId: Types.ObjectId;
-  @Prop({ type: Types.ObjectId, ref: 'Airline', required: true })
+  @Prop({ type: MongooseSchema.Types.ObjectId, required: true }) cabinId: Types.ObjectId;
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Airline', required: true })
   airlineId: Types.ObjectId;
   @Prop({ required: true }) flightNumber: string;
-  @Prop({ type: Types.ObjectId, required: true })
+  @Prop({ type: MongooseSchema.Types.ObjectId, required: true })
   departureAirportId: Types.ObjectId;
-  @Prop({ type: Types.ObjectId, required: true })
+  @Prop({ type: MongooseSchema.Types.ObjectId, required: true })
   arrivalAirportId: Types.ObjectId;
   @Prop({ required: true }) departureAt: Date;
   @Prop({ required: true }) arrivalAt: Date;
@@ -75,8 +76,8 @@ const SegmentSchema = SchemaFactory.createForClass(Segment);
 @Schema()
 export class PendingSeatRelease {
   declare _id: Types.ObjectId;
-  @Prop({ type: Types.ObjectId, required: true }) flightId: Types.ObjectId;
-  @Prop({ type: Types.ObjectId, required: true }) cabinId: Types.ObjectId;
+  @Prop({ type: MongooseSchema.Types.ObjectId, required: true }) flightId: Types.ObjectId;
+  @Prop({ type: MongooseSchema.Types.ObjectId, required: true }) cabinId: Types.ObjectId;
   @Prop({ required: true, min: 1 }) count: number;
 }
 const PendingSeatReleaseSchema =
@@ -84,14 +85,14 @@ const PendingSeatReleaseSchema =
 
 @Schema({ timestamps: true })
 export class FlightBooking {
-  @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'User', required: true, index: true })
   userId: Types.ObjectId;
 
   // Outbound flight + cabin at the top level: Mahmoud's moderator endpoints read flightId
-  @Prop({ type: Types.ObjectId, ref: 'Flight', required: true, index: true })
+  @Prop({ type: MongooseSchema.Types.ObjectId, ref: 'Flight', required: true, index: true })
   flightId: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, required: true })
+  @Prop({ type: MongooseSchema.Types.ObjectId, required: true })
   cabinId: Types.ObjectId;
 
   @Prop({ type: [SegmentSchema], required: true }) segments: Segment[];

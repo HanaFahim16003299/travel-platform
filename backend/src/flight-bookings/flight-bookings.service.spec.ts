@@ -226,6 +226,27 @@ describe('FlightBookingsService', () => {
   });
 
   describe('createDraft with airline policies (FLT-08, FLT-09)', () => {
+    // Added by Mohamed Hesham: FLT-04, FLT-08
+    it("takes the free allowance from the cabin, not the airline default", async () => {
+      const ids = stubFlight(h, {
+        baggagePolicy: { checkedBags: 1, checkedBagWeightKg: 23 },
+      });
+      Object.assign(ids.flight.cabins[0], {
+        freeCheckedBags: 2,
+        checkedBagWeightKg: 32,
+      });
+      h.bookingModel.create.mockImplementation((doc) => Promise.resolve(doc));
+
+      const draft = await h.service.createDraft(owner, {
+        outbound: ids,
+        passengers: [adultDto()],
+      } as never);
+
+      expect(
+        (draft as { segments: object[] }).segments[0],
+      ).toMatchObject({ freeCheckedBags: 2, checkedBagWeightKg: 32 });
+    });
+
     it('uses the airline extra-bag price, bag limit and tiers', async () => {
       const tiers = [{ daysBefore: 7, refundPercent: 50 }];
       const ids = stubFlight(h, {
@@ -364,6 +385,71 @@ describe('FlightBookingsService', () => {
         expect.objectContaining({ refundAmount: 650 }),
       );
       expect(h.notifications.create).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('flight time change (FLT-05, GEN-01)', () => {
+    // Added by Mohamed Hesham: FLT-05
+    it('notifies the owners of confirmed bookings with the new times', async () => {
+      const booking = bookingDoc();
+      h.bookingModel.find.mockResolvedValue([booking]);
+      const flightId = String(booking.segments[0].flightId);
+
+      h.service.onModuleInit();
+      const listener = h.flightCancellations.register.mock.calls[0][0];
+      await listener.onFlightRescheduled({
+        flightId,
+        flightNumber: 'TA100',
+        departureLocal: '2099-01-15 13:00',
+        arrivalLocal: '2099-01-15 16:00',
+      });
+
+      expect(h.bookingModel.find.mock.calls[0][0]).toMatchObject({
+        status: FlightBookingStatus.CONFIRMED,
+      });
+      expect(h.notifications.create).toHaveBeenCalledTimes(1);
+      expect(h.notifications.create.mock.calls[0][0].message).toContain(
+        '2099-01-15 13:00',
+      );
+    });
+  });
+
+  // Added by Mohamed Hesham: FLT-05
+  describe('stored leg times after a flight time change (FLT-05)', () => {
+    it('updates the changed leg on every live booking of the flight', async () => {
+      const flightId = new Types.ObjectId();
+      const departureAt = new Date('2099-01-15T11:00:00Z');
+      const arrivalAt = new Date('2099-01-15T14:00:00Z');
+      h.bookingModel.find.mockResolvedValue([]);
+
+      await h.service.notifyRescheduled({
+        flightId: String(flightId),
+        flightNumber: 'TA100',
+        departureLocal: '2099-01-15 13:00',
+        arrivalLocal: '2099-01-15 16:00',
+        departureAt,
+        arrivalAt,
+      });
+
+      expect(h.bookingModel.updateMany).toHaveBeenCalledWith(
+        {
+          'segments.flightId': flightId,
+          status: {
+            $in: [
+              FlightBookingStatus.DRAFT,
+              FlightBookingStatus.PENDING_PAYMENT,
+              FlightBookingStatus.CONFIRMED,
+            ],
+          },
+        },
+        {
+          $set: {
+            'segments.$[leg].departureAt': departureAt,
+            'segments.$[leg].arrivalAt': arrivalAt,
+          },
+        },
+        { arrayFilters: [{ 'leg.flightId': flightId }] },
+      );
     });
   });
 

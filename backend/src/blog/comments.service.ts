@@ -12,6 +12,9 @@ import { User } from '../users/schemas/user.schema.js';
 import { Post, PostDocument } from './schemas/post.schema.js';
 import { Comment, CommentDocument } from './schemas/comment.schema.js';
 import { PostStatus } from './blog.constants.js';
+// Added by Mohamed Hesham: ACC-12
+import { assertPostAuthorActive } from './post-author.js';
+import { DELETED_USER, isDeactivated } from '../common/utils/deleted-user.js';
 import { CreateCommentDto } from './dto/create-comment.dto.js';
 import { ListCommentsQueryDto } from './dto/list-comments-query.dto.js';
 import { UpdateCommentDto } from './dto/update-comment.dto.js';
@@ -50,11 +53,13 @@ export class CommentsService {
   }
 
   // BLG-05
-  async findForPost(postId: string, query: ListCommentsQueryDto) {
+  async findForPost(postId: string, query: ListCommentsQueryDto, viewer?: AuthUser) {
     const postObjectId = this.validateId(postId, 'post');
-    await this.findPublicPost(postObjectId);
+    // Changed by Mohamed Hesham: ACC-12
+    await this.findPublicPost(postObjectId, viewer);
 
-    const filter = { postId: postObjectId, hidden: false };
+    // Changed by Mohamed Hesham: GEN-10
+    const filter = { postId: postObjectId, ...this.visibleTo(viewer) };
     const skip = (query.page - 1) * query.limit;
     const [comments, total] = await Promise.all([
       this.comments
@@ -70,7 +75,8 @@ export class CommentsService {
     const authorIds = [...new Set(comments.map((comment) => String(comment.authorId)))];
     const authors = await this.users
       .find({ _id: { $in: authorIds } })
-      .select('firstName lastName')
+      // Changed by Mohamed Hesham: ACC-12
+      .select('firstName lastName status')
       .lean()
       .exec();
     const authorsById = new Map(authors.map((author) => [String(author._id), author]));
@@ -80,9 +86,10 @@ export class CommentsService {
       return {
         _id: comment._id,
         content: comment.content,
-        author: author
-          ? { id: String(author._id), firstName: author.firstName, lastName: author.lastName }
-          : null,
+        // Added by Mohamed Hesham: GEN-10 - true only for the comment's author and admins.
+        hidden: comment.hidden,
+        // Changed by Mohamed Hesham: ACC-12
+        author: author ? this.publicAuthor(author) : null,
         createdAt: comment.createdAt,
         updatedAt: comment.updatedAt,
       };
@@ -107,6 +114,8 @@ export class CommentsService {
       post.hidden === false;
     const isCommentAuthor = viewer?.id === String(comment.authorId);
     const isAdmin = viewer?.role === Role.Admin;
+    // Added by Mohamed Hesham: ACC-12
+    if (post && !isAdmin) await assertPostAuthorActive(this.users, post.authorId);
     if (!isPublic && !isCommentAuthor && !isAdmin)
       throw new NotFoundException('Comment not found');
 
@@ -142,14 +151,35 @@ export class CommentsService {
     return { message: 'Comment deleted' };
   }
 
-  private async findPublicPost(postId: Types.ObjectId) {
+  // Added by Mohamed Hesham: GEN-10 - hidden comments: their author and admins only.
+  private visibleTo(viewer?: AuthUser) {
+    if (viewer?.role === Role.Admin) return {};
+    if (!viewer) return { hidden: false };
+    return { $or: [{ hidden: false }, { authorId: new Types.ObjectId(viewer.id) }] };
+  }
+
+  // Changed by Mohamed Hesham: ACC-12 - an admin may still read a deactivated user's post.
+  private async findPublicPost(postId: Types.ObjectId, viewer?: AuthUser) {
     const post = await this.posts
       .findOne({ _id: postId, status: PostStatus.Published, hidden: false })
-      .select('_id')
+      .select('_id authorId')
       .lean()
       .exec();
     if (!post) throw new NotFoundException('Post not found');
+    if (viewer?.role !== Role.Admin)
+      await assertPostAuthorActive(this.users, post.authorId);
     return post;
+  }
+
+  // Added by Mohamed Hesham: ACC-12
+  private publicAuthor(author: {
+    _id: unknown;
+    firstName: string;
+    lastName: string;
+    status?: string;
+  }) {
+    if (isDeactivated(author)) return { id: null, ...DELETED_USER };
+    return { id: String(author._id), firstName: author.firstName, lastName: author.lastName };
   }
 
   private async findOwnedComment(userId: string, id: string) {

@@ -23,16 +23,19 @@ const BOOKING_ID = new Types.ObjectId().toHexString();
 const PAYMENT_ID = new Types.ObjectId();
 const REFUND_ID = new Types.ObjectId();
 
-const user = { id: USER_ID, email: 'yusuf@example.com', role: Role.User };
+// mustChangePassword: false - Changed by Mohamed Hesham: ACC-07a-ACC-13 (AuthUser now carries this field)
+const user = { id: USER_ID, email: 'yusuf@example.com', role: Role.User, mustChangePassword: false };
 const otherUser = {
   id: OTHER_USER_ID,
   email: 'other@example.com',
   role: Role.User,
+  mustChangePassword: false,
 };
 const adminUser = {
   id: OTHER_USER_ID,
   email: 'admin@example.com',
   role: Role.Admin,
+  mustChangePassword: false,
 };
 
 describe('PaymentsService & RefundsService', () => {
@@ -312,6 +315,30 @@ describe('PaymentsService & RefundsService', () => {
 
     await paymentsService.handleWebhook(Buffer.from('{}'), 'sig_ok');
     expect(hotelExpireIfDueMock).toHaveBeenCalledWith(BOOKING_ID);
+  });
+
+  // Added by Mohamed Hesham: PAY-01
+  it('PAY-01: cancels every unpaid PaymentIntent of an expired hold, even a failed attempt', async () => {
+    const failed = {
+      stripePaymentIntentId: 'pi_failed',
+      status: PaymentStatus.Failed,
+      save: vi.fn().mockResolvedValue(undefined),
+    };
+    paymentModel.find = vi.fn().mockResolvedValue([failed]);
+
+    await paymentsService.cancelPendingPaymentForBooking(
+      BookingType.Hotel,
+      BOOKING_ID,
+    );
+
+    expect(paymentModel.find.mock.calls[0][0].status.$in).toEqual([
+      PaymentStatus.Pending,
+      PaymentStatus.Processing,
+      PaymentStatus.Failed,
+    ]);
+    expect(stripeMock.paymentIntents.cancel).toHaveBeenCalledWith('pi_failed');
+    expect(failed.status).toBe(PaymentStatus.Cancelled);
+    expect(failed.save).toHaveBeenCalled();
   });
 
   it('PAY-03: processes a refund and updates Payment status', async () => {
