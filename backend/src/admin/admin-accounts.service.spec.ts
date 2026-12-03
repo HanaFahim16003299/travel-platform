@@ -52,6 +52,31 @@ describe('AdminAccountsService.list search (ACC-14)', () => {
     );
   });
 
+  // Added by Mohamed Hesham: GEN-05
+  it('answers with data and meta', async () => {
+    const query = {
+      select: vi.fn().mockReturnThis(),
+      sort: vi.fn().mockReturnThis(),
+      skip: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      lean: vi.fn().mockResolvedValue([{ email: 'a@test.com' }]),
+    };
+    const users = {
+      find: vi.fn().mockReturnValue(query),
+      countDocuments: vi.fn().mockResolvedValue(1),
+    };
+    const service = new AdminAccountsService(
+      users as never, {} as never, {} as never, {} as never, {} as never,
+    );
+
+    const result = await service.list({ page: 1, limit: 10 } as never);
+
+    expect(result).toEqual({
+      data: [{ email: 'a@test.com' }],
+      meta: { total: 1, page: 1, limit: 10, totalPages: 1 },
+    });
+  });
+
   it('still searches by email alone', async () => {
     const query = {
       select: vi.fn().mockReturnThis(),

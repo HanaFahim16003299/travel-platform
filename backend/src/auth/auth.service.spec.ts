@@ -34,3 +34,33 @@ describe('AuthService.register (ACC-01)', () => {
     );
   });
 });
+
+// Added by Mohamed Hesham: ACC-06
+describe('AuthService.logoutSession (ACC-06)', () => {
+  const build = (payload: unknown) => {
+    const jwt = {
+      verifyAsync: payload
+        ? vi.fn().mockResolvedValue(payload)
+        : vi.fn().mockRejectedValue(new Error('jwt expired')),
+    };
+    const users = { updateOne: vi.fn().mockResolvedValue({}) };
+    return { users, service: new AuthService(jwt as never, users as never) };
+  };
+
+  it('revokes the tokens of a still-current session', async () => {
+    const { service, users } = build({ sub: 'u1', tv: 3, typ: 'refresh' });
+    await service.logoutSession({ refresh_token: 't' });
+    // tv in the filter: a stale cookie must not end the newer sessions.
+    expect(users.updateOne).toHaveBeenCalledWith(
+      { _id: 'u1', tokenVersion: 3 },
+      { $inc: { tokenVersion: 1 } },
+    );
+  });
+
+  it('does nothing for expired or missing cookies', async () => {
+    const { service, users } = build(null);
+    await service.logoutSession({ access_token: 'old' });
+    await service.logoutSession(undefined);
+    expect(users.updateOne).not.toHaveBeenCalled();
+  });
+});

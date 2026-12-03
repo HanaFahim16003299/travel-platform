@@ -35,9 +35,6 @@ export class Payment {
   @Prop({ type: String, unique: true, sparse: true })
   stripePaymentIntentId?: string;
 
-  @Prop({ type: String })
-  clientSecret?: string;
-
   @Prop({ type: Date, required: true })
   policyAcceptedAt: Date;
 

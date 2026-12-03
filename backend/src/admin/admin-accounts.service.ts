@@ -11,6 +11,7 @@ import { CreateModeratorDto, ListAccountsQuery } from './dto/admin.dto.js';
 // Hana's shared services - ADJUST import paths / method names to what she actually pushed:
 import { AuditLogService } from '../audit-logs/audit-log.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { buildMeta } from '../common/utils/pagination.js';
 
 @Injectable()
 export class AdminAccountsService {
@@ -81,7 +82,8 @@ export class AdminAccountsService {
         .sort({ createdAt: -1 }).skip((q.page - 1) * q.limit).limit(q.limit).lean(),
       this.users.countDocuments(filter),
     ]);
-    return { items, total, page: q.page, limit: q.limit, pages: Math.ceil(total / q.limit) };
+    // Changed by Mohamed Hesham: GEN-05 - same list shape everywhere.
+    return { data: items, meta: buildMeta(total, q.page, q.limit) };
   }
 
   private async getTarget(id: string) {

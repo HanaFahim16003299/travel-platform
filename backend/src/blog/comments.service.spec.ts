@@ -63,8 +63,15 @@ describe('CommentsService.findForPost', () => {
     users.find.mockReturnValue(
       chain([{ _id: AUTHOR, firstName: 'Ada', lastName: 'L', status: 'deactivated' }]),
     );
-    const { items } = await service.findForPost(String(POST), page);
-    expect(items[0].author).toEqual({ id: null, firstName: 'Deleted', lastName: 'user' });
+    const { data } = await service.findForPost(String(POST), page);
+    expect(data[0].author).toEqual({ id: null, firstName: 'Deleted', lastName: 'user' });
+  });
+
+  // Added by Mohamed Hesham: GEN-05
+  it('GEN-05 answers with data and meta', async () => {
+    const result = await service.findForPost(String(POST), page);
+    expect(result.data).toHaveLength(1);
+    expect(result.meta).toEqual({ total: 1, page: 1, limit: 10, totalPages: 1 });
   });
 
   it("ACC-12 does not reach the comments of a deactivated user's post", async () => {

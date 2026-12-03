@@ -81,7 +81,11 @@ export class PaymentsService {
       if (existing.status === PaymentStatus.Succeeded) {
         throw new ConflictException('This booking has already been paid');
       }
-      return existing;
+      // Changed by Mohamed Hesham: PAY-01 - the secret is not stored, so ask Stripe for it.
+      if (!existing.stripePaymentIntentId)
+        return this.withClientSecret(existing, { client_secret: null });
+      const current = await this.getStripe().paymentIntents.retrieve(existing.stripePaymentIntentId);
+      return this.withClientSecret(existing, current);
     }
 
     const stripe = this.getStripe();
@@ -109,9 +113,8 @@ export class PaymentsService {
     });
 
     payment.stripePaymentIntentId = intent.id;
-    payment.clientSecret = intent.client_secret ?? undefined;
     await payment.save();
-    return payment;
+    return this.withClientSecret(payment, intent);
   }
 
   async retryPayment(user: AuthUser, id: string) {
@@ -156,12 +159,19 @@ export class PaymentsService {
     });
 
     payment.stripePaymentIntentId = intent.id;
-    payment.clientSecret = intent.client_secret ?? undefined;
     payment.status = PaymentStatus.Pending;
     payment.failureReason = undefined;
     payment.attemptCount += 1;
     await payment.save();
-    return payment;
+    return this.withClientSecret(payment, intent);
+  }
+
+  // Added by Mohamed Hesham: PAY-01 - goes to the payer for Stripe Elements, never saved.
+  private withClientSecret(
+    payment: PaymentDocument,
+    intent: Pick<Stripe.PaymentIntent, 'client_secret'>,
+  ) {
+    return { ...payment.toObject(), clientSecret: intent.client_secret ?? undefined };
   }
 
   async getPayment(user: AuthUser, id: string) {

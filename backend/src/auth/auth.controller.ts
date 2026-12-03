@@ -1,6 +1,6 @@
-import { Body, Controller, Get, HttpCode, Patch, Post, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Patch, Post, Req, Res } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { AuthService } from './auth.service.js';
 import { AllowMustChangePassword, Auth, CurrentUser } from './decorators.js';
 import type { AuthUser } from './decorators.js';
@@ -27,10 +27,10 @@ export class AuthController {
     return { user };
   }
 
-  // Changed by Mohamed Hesham: ACC-07a-ACC-13 - stays reachable while mustChangePassword is set.
-  @Post('logout') @HttpCode(200) @Auth() @AllowMustChangePassword() @ApiOperation({ summary: 'ACC-06 Logout' })
-  async logout(@CurrentUser() u: AuthUser, @Res({ passthrough: true }) res: Response) {
-    await this.auth.logout(u.id);
+  // Changed by Mohamed Hesham: ACC-06 - no guard, so an expired session still gets its cookies cleared.
+  @Post('logout') @HttpCode(200) @ApiOperation({ summary: 'ACC-06 Logout' })
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    await this.auth.logoutSession(req.cookies);
     // Changed by Mohamed Hesham: ACC-06
     clearSessionCookies(res);
     return { message: 'Logged out' };

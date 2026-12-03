@@ -115,3 +115,21 @@ describe('ReportsService with reviews and itineraries', () => {
     );
   });
 });
+
+// Added by Mohamed Hesham: GEN-05
+describe('ReportsService list shape (GEN-05)', () => {
+  it('answers with data and meta', async () => {
+    const query: Record<string, unknown> = {};
+    for (const step of ['sort', 'skip', 'limit', 'lean']) query[step] = vi.fn(() => query);
+    query.exec = vi.fn().mockResolvedValue([]);
+    const reports = { find: vi.fn(() => query), countDocuments: vi.fn().mockResolvedValue(0) };
+    const service = new ReportsService(
+      reports as never, {} as never, {} as never, {} as never,
+      {} as never, {} as never, {} as never, {} as never,
+    );
+
+    const result = await service.list({ page: 1, limit: 10 } as never);
+
+    expect(result).toEqual({ data: [], meta: { total: 0, page: 1, limit: 10, totalPages: 0 } });
+  });
+});
