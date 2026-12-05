@@ -39,3 +39,12 @@ npm run start:dev
 - `backend/src/common/`: shared filters, DTOs, enums, utils
 - `docs/`: requirements and API notes
 - `AI_PROMPTS.txt`: AI usage log
+
+## Frontend
+1. Start the backend first (`cd backend && npm run start:dev`, port 3000).
+2. `cd frontend && npm install && cp .env.example .env.local`
+3. `npm run dev` opens http://localhost:3001. The app calls the backend through the `/api` proxy.
+4. `npm run gen:types` regenerates API types from Swagger (backend must be running).
+Only the Stripe publishable key (`pk_test_...`) goes in the frontend. Never put secret keys in it.
+
+Only the Stripe publishable key (`pk_test_...`) goes in the frontend. Never put secret keys in it.
