@@ -10,7 +10,7 @@ interface HeaderProps {
 }
 
 const linkClasses =
-  'rounded-card px-3 py-2 font-medium text-gray-700 hover:bg-primary-50 hover:text-primary-700 ' +
+  'whitespace-nowrap rounded-card px-3 py-2 font-medium text-gray-700 hover:bg-primary-50 hover:text-primary-700 ' +
   'focus-visible:outline-2 focus-visible:outline-primary-600';
 
 export function Header({ role = null }: HeaderProps) {
@@ -23,7 +23,7 @@ export function Header({ role = null }: HeaderProps) {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
         <Link
           href="/"
-          className="rounded-card text-xl font-bold text-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+          className="rounded-card text-lg font-bold text-primary-700 md:text-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
         >
           Travel Platform
         </Link>
@@ -41,7 +41,7 @@ export function Header({ role = null }: HeaderProps) {
           </ul>
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           {/* TODO(F3): the auth package replaces these guest links with the real
               session (user menu when logged in). */}
           {role === null && (
@@ -51,7 +51,7 @@ export function Header({ role = null }: HeaderProps) {
               </Link>
               <Link
                 href="/register"
-                className="rounded-card bg-primary-600 px-3 py-2 font-medium text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+                className="whitespace-nowrap rounded-card bg-primary-600 px-3 py-2 font-medium text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
               >
                 Sign up
               </Link>
