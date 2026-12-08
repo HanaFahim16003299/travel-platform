@@ -1,69 +1,72 @@
-import Image from "next/image";
+// Home page: Mohamed Hesham
+import Link from 'next/link';
 
-export default function Home() {
+// Same look as the Button component. A Button inside a Link is invalid HTML,
+// so the call-to-action links carry the classes themselves.
+const linkBaseClasses =
+  'inline-flex h-12 items-center justify-center rounded-card px-6 text-lg font-medium transition-colors ' +
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600';
+const primaryLinkClasses = `${linkBaseClasses} bg-primary-600 text-white hover:bg-primary-700`;
+const outlineLinkClasses = `${linkBaseClasses} border border-primary-600 text-primary-600 hover:bg-primary-50`;
+
+const features = [
+  {
+    title: 'Hotels',
+    description: 'Compare places to stay and book the one that fits your trip.',
+    href: '/hotels',
+  },
+  {
+    title: 'Flights',
+    description: 'Search flights between cities and find a time that works for you.',
+    href: '/flights',
+  },
+  {
+    title: 'Itineraries',
+    description: 'Plan your days, keep everything in one place and share it with friends.',
+    href: '/itineraries',
+  },
+];
+
+// The root layout already renders <main>, so this page uses sections only.
+export default function HomePage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <>
+      <section className="bg-primary-50">
+        <div className="mx-auto flex max-w-6xl flex-col items-center gap-6 px-4 py-16 text-center sm:py-24">
+          <h1 className="text-4xl font-bold sm:text-5xl">Plan your trip, book it, share it</h1>
+          <p className="max-w-2xl text-lg text-muted-500">
+            Find hotels and flights, then build an itinerary you can share with the people you travel with.
           </p>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Link href="/hotels" className={primaryLinkClasses}>
+              Find a hotel
+            </Link>
+            <Link href="/flights" className={outlineLinkClasses}>
+              Search flights
+            </Link>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 py-12" aria-labelledby="features-heading">
+        <h2 id="features-heading" className="sr-only">
+          What you can do
+        </h2>
+        {/* One column on mobile, three columns from the md breakpoint up. */}
+        <ul className="grid grid-cols-1 gap-6 md:grid-cols-3">
+          {features.map((feature) => (
+            <li key={feature.title}>
+              <Link
+                href={feature.href}
+                className="block h-full rounded-card border border-gray-200 p-6 transition-colors hover:border-primary-600 hover:bg-primary-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+              >
+                <h3 className="text-xl font-semibold text-primary-700">{feature.title}</h3>
+                <p className="mt-2 text-muted-500">{feature.description}</p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
   );
 }
