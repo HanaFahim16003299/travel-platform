@@ -29,9 +29,9 @@ export function Modal({ open, title, onClose, children, hideCloseButton = false 
     }
   }, [open]);
 
-  // With showModal() the dialog covers the whole screen and the dimmed
-  // backdrop counts as the dialog itself, so a click whose target is the
-  // dialog element means the user clicked outside the content.
+  // A click on the dimmed backdrop reports the dialog itself as its target
+  // (the padding lives on an inner div), so target === dialog means the
+  // click was outside the content.
   function handleClick(event: MouseEvent<HTMLDialogElement>) {
     if (event.target === dialogRef.current) {
       onClose();
@@ -49,19 +49,21 @@ export function Modal({ open, title, onClose, children, hideCloseButton = false 
         if (open) onClose();
       }}
       onClick={handleClick}
-      className="m-auto w-full max-w-md rounded-card p-6 backdrop:bg-black/50"
+      className="m-auto w-full max-w-md rounded-card p-0 backdrop:bg-black/50"
     >
-      <h2 id={titleId} className="text-lg font-semibold">
-        {title}
-      </h2>
-      <div className="mt-4">{children}</div>
-      {!hideCloseButton && (
-        <div className="mt-6 flex justify-end">
-          <Button variant="ghost" onClick={onClose}>
-            Close
-          </Button>
-        </div>
-      )}
+      <div className="p-6">
+        <h2 id={titleId} className="text-lg font-semibold">
+          {title}
+        </h2>
+        <div className="mt-4">{children}</div>
+        {!hideCloseButton && (
+          <div className="mt-6 flex justify-end">
+            <Button variant="ghost" onClick={onClose}>
+              Close
+            </Button>
+          </div>
+        )}
+      </div>
     </dialog>
   );
 }
