@@ -9,11 +9,8 @@ import {
   Query,
   Req,
   UploadedFile,
-  UseFilters,
   UseGuards,
-  UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBadRequestResponse,
   ApiBody,
@@ -34,8 +31,7 @@ import { ListPostsQueryDto } from './dto/list-posts-query.dto.js';
 import { UpdatePostDto } from './dto/update-post.dto.js';
 import { BlogService } from './blog.service.js';
 import { OptionalJwtAuthGuard } from './optional-jwt-auth.guard.js';
-import { imageUploadOptions } from '../uploads/image-upload.options.js';
-import { ImageUploadExceptionFilter } from '../uploads/image-upload-exception.filter.js';
+import { ImageUpload } from '../uploads/image-upload.decorator.js';
 
 @ApiTags('Posts')
 @Controller('posts')
@@ -74,8 +70,7 @@ export class BlogController {
   // BLG-10, GEN-08
   @HttpPost(':id/images')
   @Auth()
-  @UseInterceptors(FileInterceptor('image', imageUploadOptions()))
-  @UseFilters(ImageUploadExceptionFilter)
+  @ImageUpload() // Changed by Mohamed Hesham: shared GEN-08 rules, real file content checked
   @ApiOperation({ summary: 'Attach a JPG or PNG image to my post' })
   @ApiParam({ name: 'id', description: 'Post MongoDB id' })
   @ApiConsumes('multipart/form-data')

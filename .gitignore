@@ -152,4 +152,6 @@ vite.config.ts.timestamp-*
 !.env.example
 **/uploads/*
 !**/uploads/.gitkeep
+# Added by Mohamed Hesham: the rule above is for uploaded images only, not the uploads module's source code
+!backend/src/uploads/*
 .DS_Store

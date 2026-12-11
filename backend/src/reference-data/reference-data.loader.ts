@@ -56,6 +56,12 @@ function readCsv(dir: string, file: string, required: string[]): Record<string, 
   return rows;
 }
 
+// Added by Mohamed Hesham (GEN-12): the official sheets are not consistent in letter case
+// (LXR's city_id is "Luxor", the city is "luxor"), so city ids are stored in lower case.
+function cityKey(value: string): string {
+  return value.toLowerCase();
+}
+
 function assertUnique(file: string, label: string, values: string[]) {
   const seen = new Set<string>();
   for (const value of values) {
@@ -82,7 +88,7 @@ export function loadReferenceData(dir: string = referenceDataDir()): ReferenceDa
     (r) => ({ code: r.code.toUpperCase(), name: r.name, currency: r.currency.toUpperCase() }),
   );
   const cities: CityRow[] = readCsv(dir, 'cities.csv', ['city_id', 'name', 'country_code']).map(
-    (r) => ({ key: r.city_id, name: r.name, countryCode: r.country_code.toUpperCase() }),
+    (r) => ({ key: cityKey(r.city_id), name: r.name, countryCode: r.country_code.toUpperCase() }),
   );
   const airports: AirportRow[] = readCsv(dir, 'airports.csv', [
     'iata_code',
@@ -93,7 +99,7 @@ export function loadReferenceData(dir: string = referenceDataDir()): ReferenceDa
   ]).map((r) => ({
     iataCode: r.iata_code.toUpperCase(),
     name: r.name,
-    cityKey: r.city_id,
+    cityKey: cityKey(r.city_id),
     countryCode: r.country_code.toUpperCase(),
     timeZone: r.time_zone,
   }));
@@ -101,7 +107,7 @@ export function loadReferenceData(dir: string = referenceDataDir()): ReferenceDa
     'attraction_id',
     'name',
     'city_id',
-  ]).map((r) => ({ key: r.attraction_id, name: r.name, cityKey: r.city_id }));
+  ]).map((r) => ({ key: r.attraction_id, name: r.name, cityKey: cityKey(r.city_id) }));
 
   assertUnique('countries.csv', 'code', countries.map((c) => c.code));
   assertUnique('cities.csv', 'city_id', cities.map((c) => c.key));
