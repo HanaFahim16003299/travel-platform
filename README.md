@@ -45,6 +45,9 @@ npm run start:dev
 2. `cd frontend && npm install && cp .env.example .env.local`
 3. `npm run dev` opens http://localhost:3001. The app calls the backend through the `/api` proxy.
 4. `npm run gen:types` regenerates API types from Swagger (backend must be running).
-Only the Stripe publishable key (`pk_test_...`) goes in the frontend. Never put secret keys in it.
 
-Only the Stripe publishable key (`pk_test_...`) goes in the frontend. Never put secret keys in it.
+## Stripe Test Mode
+- In `backend/.env`, set your Stripe **Test mode** keys from the Stripe Dashboard (`sk_test_...` for `STRIPE_SECRET_KEY` and `whsec_...` for `STRIPE_WEBHOOK_SECRET`).
+- In `frontend/.env.local`, set only the Stripe **publishable** test key (`NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...`). Never put `sk_test_...` or `whsec_...` in the frontend.
+- To test webhooks locally against `POST /api/payments/webhook`, run `stripe listen --forward-to localhost:3000/api/payments/webhook` and copy the printed `whsec_...` secret into `backend/.env`.
+- Use Stripe's standard test card (`4242 4242 4242 4242`, any future expiry, any 3-digit CVC) when testing checkout in Test Mode.
