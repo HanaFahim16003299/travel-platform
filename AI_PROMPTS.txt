@@ -602,3 +602,10 @@ Asked Claude to use subagents to complete the remaining missing, partly done and
 How the output was used:
 Subagents wrote the code and tests as patches in Claude's own cloud copy; separate subagents reviewed parts of it. The combined code passed typecheck, build and 467 tests there. Not run against a real database, Stripe, FXRatesAPI or Swagger. Test-first was not observed for every item. I have not yet reviewed the code.
 ================================================
+
+--- Hana Fahim, 11 Dec 2026 ---
+Tool: Claude (Anthropic)
+Task: IT1 and IT2 frontend (itineraries, days, activities, budget, transport costs), and the itinerary API reference.
+Prompt (summary): I asked Claude to assist me with my remaining frontend packages from the team sheet, using the existing UI kit and the backend API.
+What it produced: Next.js pages and components for the itinerary list, create form, detail page, days, activities with photos, budget entries, transport costs and the budget summary; docs/api/itineraries.md.
+What I checked or changed: I ran the backend and the frontend, logged in through Swagger, and tested creating, editing, reordering and deleting itineraries, days, activities, photos, budget entries and transport costs. I reviewed the pull requests before merging.
