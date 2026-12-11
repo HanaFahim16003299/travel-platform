@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
-import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { ToastProvider } from '@/components/ui/Toast';
+// Changed by Habiba Karim (F3): the session now wraps the app, and the header reads it.
+import { AuthProvider } from '@/components/auth/AuthProvider';
+import { SessionHeader } from '@/components/auth/SessionHeader';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -29,10 +31,13 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     >
       <body className="min-h-full flex flex-col">
         <ToastProvider>
-          <Header />
-          {/* flex-1 pushes the footer to the bottom on short pages. */}
-          <main className="flex-1">{children}</main>
-          <Footer />
+          {/* AuthProvider sits inside ToastProvider because it shows a toast when a session expires. */}
+          <AuthProvider>
+            <SessionHeader />
+            {/* flex-1 pushes the footer to the bottom on short pages. */}
+            <main className="flex-1">{children}</main>
+            <Footer />
+          </AuthProvider>
         </ToastProvider>
       </body>
     </html>
