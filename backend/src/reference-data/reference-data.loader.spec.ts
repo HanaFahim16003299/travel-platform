@@ -28,11 +28,21 @@ function dataset(overrides: Record<string, string> = {}): string {
 describe('loadReferenceData (the shipped dataset)', () => {
   const data = loadReferenceData();
 
-  it('loads the eight rows of every file', () => {
+  // Updated by Mohamed Hesham: the official Mock Data sheet now has Luxor (city) and LXR (airport).
+  it('loads the same row counts as the official reference datasets', () => {
     expect(data.countries).toHaveLength(8);
-    expect(data.cities).toHaveLength(8);
-    expect(data.airports).toHaveLength(8);
+    expect(data.cities).toHaveLength(9);
+    expect(data.airports).toHaveLength(9);
     expect(data.attractions).toHaveLength(8);
+  });
+
+  it('includes Luxor and its airport LXR from the official datasets', () => {
+    expect(data.cities.find((c) => c.key === 'luxor')).toMatchObject({ name: 'Luxor', countryCode: 'EG' });
+    expect(data.airports.find((a) => a.iataCode === 'LXR')).toMatchObject({
+      cityKey: 'luxor',
+      countryCode: 'EG',
+      timeZone: 'Africa/Cairo',
+    });
   });
 
   it('keeps the dataset identifiers and time zones', () => {
@@ -70,6 +80,19 @@ describe('loadReferenceData (validation)', () => {
   it('rejects a city with an unknown country', () => {
     const dir = dataset({ 'cities.csv': 'city_id,name,country_code\nrome,Rome,IT\n' });
     expect(() => loadReferenceData(dir)).toThrow(/unknown country "IT"/);
+  });
+
+  // Added by Mohamed Hesham: the official airports sheet writes LXR's city_id as "Luxor"
+  // while the cities sheet has "luxor", so city ids are matched without letter case.
+  it('matches city ids without letter case', () => {
+    const dir = dataset({
+      'airports.csv':
+        'iata_code,name,city_id,country_code,time_zone\nCAI,Cairo International Airport,Cairo,EG,Africa/Cairo\n',
+      'attractions.csv': 'attraction_id,name,city_id\natt-1,Giza Pyramids and Sphinx,CAIRO\n',
+    });
+    const data = loadReferenceData(dir);
+    expect(data.airports[0].cityKey).toBe('cairo');
+    expect(data.attractions[0].cityKey).toBe('cairo');
   });
 
   it('rejects an airport with an unknown city', () => {

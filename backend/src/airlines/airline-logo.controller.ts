@@ -6,16 +6,12 @@ import {
   Param,
   Post,
   UploadedFile,
-  UseFilters,
-  UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Auth, ProviderScope } from '../auth/decorators.js';
 import { ProviderType, Role } from '../common/enums/index.js';
-import { imageUploadOptions } from '../uploads/image-upload.options.js';
-import { ImageUploadExceptionFilter } from '../uploads/image-upload-exception.filter.js';
 import { AirlineLogoService } from './airline-logo.service.js';
+import { ImageUpload } from '../uploads/image-upload.decorator.js';
 
 @ApiTags('Airlines')
 @Controller('airlines/:id/logo')
@@ -25,8 +21,7 @@ export class AirlineLogoController {
   @Post()
   @ProviderScope(ProviderType.Airline, 'id', true)
   @Auth(Role.AirlineModerator, Role.Admin)
-  @UseInterceptors(FileInterceptor('image', imageUploadOptions()))
-  @UseFilters(ImageUploadExceptionFilter)
+  @ImageUpload() // Changed by Mohamed Hesham: shared GEN-08 rules, real file content checked
   @ApiOperation({ summary: 'Set or replace the airline logo (JPG/PNG, 5 MB)' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({

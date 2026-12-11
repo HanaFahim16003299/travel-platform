@@ -1,13 +1,11 @@
 // Added by Mohamed Hesham: ITN-12, GEN-08
-import { Controller, Delete, Param, Post, UploadedFile, UseFilters, UseInterceptors } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { Controller, Delete, Param, Post, UploadedFile } from '@nestjs/common';
 import { ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Auth, CurrentUser } from '../../auth/decorators.js';
 import type { AuthUser } from '../../auth/decorators.js';
 import { Role } from '../../common/enums/index.js';
-import { ImageUploadExceptionFilter } from '../../uploads/image-upload-exception.filter.js';
-import { imageUploadOptions } from '../../uploads/image-upload.options.js';
 import { ActivityImagesService } from './activity-images.service.js';
+import { ImageUpload } from '../../uploads/image-upload.decorator.js';
 
 @ApiTags('Itinerary Activities')
 @Controller('activities/:id/images')
@@ -16,8 +14,7 @@ export class ActivityImagesController {
   constructor(private readonly images: ActivityImagesService) {}
 
   @Post()
-  @UseInterceptors(FileInterceptor('image', imageUploadOptions()))
-  @UseFilters(ImageUploadExceptionFilter)
+  @ImageUpload() // Changed by Mohamed Hesham: shared GEN-08 rules, real file content checked
   @ApiOperation({ summary: 'ITN-12 Attach a JPG or PNG image (5 MB, max 5 per activity)' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({

@@ -26,10 +26,11 @@ describe('ReferenceDataSeeder', () => {
     const { seeder, countries, cities, airports, attractions } = build();
     const result = await seeder.seed(loadReferenceData());
 
-    expect(result).toEqual({ countries: 8, cities: 8, airports: 8, attractions: 8 });
+    // Updated by Mohamed Hesham: official datasets have 9 cities and 9 airports (Luxor, LXR).
+    expect(result).toEqual({ countries: 8, cities: 9, airports: 9, attractions: 8 });
     expect(countries.bulkWrite.mock.calls[0][0]).toHaveLength(8);
-    expect(cities.bulkWrite.mock.calls[0][0]).toHaveLength(8);
-    expect(airports.bulkWrite.mock.calls[0][0]).toHaveLength(8);
+    expect(cities.bulkWrite.mock.calls[0][0]).toHaveLength(9);
+    expect(airports.bulkWrite.mock.calls[0][0]).toHaveLength(9);
     expect(attractions.bulkWrite.mock.calls[0][0]).toHaveLength(8);
   });
 

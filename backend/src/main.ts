@@ -30,4 +30,5 @@ app.useStaticAssets(join(process.cwd(), process.env.UPLOAD_DIR ?? 'uploads'), { 
 
   await app.listen(process.env.PORT ?? 3000);
 }
-bootstrap();
+// Changed by Mohamed Hesham: void marks the start-up promise as handled (lint no-floating-promises)
+void bootstrap();

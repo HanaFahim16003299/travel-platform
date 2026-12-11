@@ -4,10 +4,7 @@ import {
   Param,
   Post,
   UploadedFile,
-  UseFilters,
-  UseInterceptors,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBadRequestResponse,
   ApiBody,
@@ -21,9 +18,8 @@ import {
 } from '@nestjs/swagger';
 import { Auth, ProviderScope } from '../../auth/decorators.js';
 import { ProviderType, Role } from '../../common/enums/index.js';
-import { imageUploadOptions } from '../../uploads/image-upload.options.js';
-import { ImageUploadExceptionFilter } from '../../uploads/image-upload-exception.filter.js';
 import { HotelImagesService } from './hotel-images.service.js';
+import { ImageUpload } from '../../uploads/image-upload.decorator.js';
 
 // Added by Mohamed Hesham: HTL-01, HTL-02, GEN-08. The admin (who creates the
 // profile) and the hotel's own moderator manage the photos.
@@ -35,8 +31,7 @@ export class HotelImagesController {
   @Post()
   @ProviderScope(ProviderType.Hotel, 'id', true)
   @Auth(Role.HotelModerator, Role.Admin)
-  @UseInterceptors(FileInterceptor('image', imageUploadOptions()))
-  @UseFilters(ImageUploadExceptionFilter)
+  @ImageUpload() // Changed by Mohamed Hesham: shared GEN-08 rules, real file content checked
   @ApiOperation({ summary: 'Add a JPG or PNG photo to a hotel' })
   @ApiParam({ name: 'id', description: 'Hotel MongoDB id' })
   @ApiConsumes('multipart/form-data')
