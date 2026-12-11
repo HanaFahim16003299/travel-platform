@@ -2,7 +2,7 @@
 import type { Metadata } from 'next';
 import { ItineraryEditor } from '@/components/itinerary/ItineraryEditor';
 import { ApiError } from '@/lib/api';
-import { getAllCities, getAllCountries } from '@/lib/reference';
+import { getAllCities, getAllCountries, getCurrencies } from '@/lib/reference';
 import { serverApi } from '@/lib/server-api';
 import type { BudgetSummary, ItineraryDetail } from '@/types/itinerary';
 
@@ -27,7 +27,12 @@ export default async function ItineraryPage({ params }: PageProps<'/itineraries/
   const { id } = await params;
   const returnTo = `/itineraries/${id}`;
   const itinerary = await serverApi<ItineraryDetail>(`/itineraries/${id}`, returnTo);
-  const [summary, countries, cities] = await Promise.all([getSummary(id, returnTo), getAllCountries(), getAllCities()]);
+  const [summary, countries, cities, currencies] = await Promise.all([
+    getSummary(id, returnTo),
+    getAllCountries(),
+    getAllCities(),
+    getCurrencies(),
+  ]);
 
-  return <ItineraryEditor itinerary={itinerary} summary={summary} countries={countries} cities={cities} />;
+  return <ItineraryEditor itinerary={itinerary} summary={summary} countries={countries} cities={cities} currencies={currencies} />;
 }

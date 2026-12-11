@@ -6,7 +6,9 @@ import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Modal } from '@/components/ui/Modal';
 import { TextLink } from '@/components/ui/TextLink';
+import { BudgetSummaryPanel } from '@/components/itinerary/BudgetSummaryPanel';
 import { CityGroups } from '@/components/itinerary/CityGroups';
+import { DayExtras } from '@/components/itinerary/DayExtras';
 import { DayList } from '@/components/itinerary/DayList';
 import { ItineraryForm } from '@/components/itinerary/ItineraryForm';
 import { VisibilityBadge } from '@/components/itinerary/VisibilityBadge';
@@ -21,9 +23,10 @@ interface ItineraryEditorProps {
   summary: BudgetSummary | null;
   countries: Country[];
   cities: City[];
+  currencies: string[];
 }
 
-export function ItineraryEditor({ itinerary, summary, countries, cities }: ItineraryEditorProps) {
+export function ItineraryEditor({ itinerary, summary, countries, cities, currencies }: ItineraryEditorProps) {
   const router = useRouter();
   const { run, pending } = useAction();
   const [editing, setEditing] = useState(false);
@@ -33,6 +36,8 @@ export function ItineraryEditor({ itinerary, summary, countries, cities }: Itine
   const cityNames = cityNameMap(cities);
   const countryNames = countries.filter((country) => itinerary.countryIds.includes(country._id));
   const isPublic = itinerary.visibility === 'public';
+  // New amounts start in the traveller's own currency (the one the budget is shown in).
+  const defaultCurrency = summary?.currency ?? currencies[0] ?? 'USD';
 
   function setVisibility(visibility: 'public' | 'private') {
     return run(() => api(`/itineraries/${itinerary._id}`, { method: 'PATCH', json: { visibility } }), {
@@ -96,12 +101,24 @@ export function ItineraryEditor({ itinerary, summary, countries, cities }: Itine
 
       <CityGroups groups={itinerary.cityGroups} cityNames={cityNames} summary={summary} />
 
+      <BudgetSummaryPanel summary={summary} />
+
       <DayList
         itineraryId={itinerary._id}
         days={itinerary.days}
         cities={cities}
         cityNames={cityNames}
         countryCodes={countryNames.map((country) => country.code)}
+        renderDayExtras={(day) => (
+          <DayExtras
+            itinerary={itinerary}
+            day={day}
+            cities={cities}
+            cityNames={cityNames}
+            currencies={currencies}
+            defaultCurrency={defaultCurrency}
+          />
+        )}
       />
 
       <Modal open={editing} title="Edit itinerary" onClose={() => setEditing(false)} hideCloseButton>
