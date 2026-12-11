@@ -108,22 +108,24 @@ export function CountrySelect(props: BaseSelectProps) {
       {...props}
       loading={loading}
       placeholder={props.placeholder ?? 'Select country'}
-      options={items.map((c) => ({ value: c._id, label: `${c.name} (${c.code})` }))}
+      options={items.map((c) => ({ value: c.code, label: `${c.name} (${c.code})` }))}
     />
   );
 }
 
 export function CitySelect({
-  countryId,
+  countryCode,
   ...props
-}: BaseSelectProps & { countryId?: string }) {
+}: BaseSelectProps & { countryCode?: string }) {
   const [items, setItems] = useState<CityOption[]>([]);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
-  const currentKey = countryId ?? '__all__';
+  const currentKey = countryCode ?? '__all__';
 
   useEffect(() => {
     let active = true;
-    const query = countryId ? `?country=${encodeURIComponent(countryId)}&limit=100` : '?limit=100';
+    const query = countryCode
+      ? `?countryCode=${encodeURIComponent(countryCode)}&limit=100`
+      : '?limit=100';
     api<Paginated<CityOption>>(`/cities${query}`)
       .then((res) => {
         if (active) setItems(res.data ?? []);
@@ -135,7 +137,7 @@ export function CitySelect({
     return () => {
       active = false;
     };
-  }, [countryId, currentKey]);
+  }, [countryCode, currentKey]);
 
   return (
     <SelectField
@@ -230,7 +232,7 @@ export function AirportAutocomplete({
     let active = true;
     const timer = setTimeout(() => {
       setLoading(true);
-      const q = query.trim() ? `?search=${encodeURIComponent(query.trim())}&limit=10` : '?limit=10';
+      const q = query.trim() ? `?q=${encodeURIComponent(query.trim())}&limit=10` : '?limit=10';
       api<Paginated<AirportOption>>(`/airports${q}`)
         .then((res) => {
           if (active) setResults(res.data ?? []);

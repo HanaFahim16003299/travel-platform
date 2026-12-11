@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { createAirlineProfile, createHotelProfile } from '@/lib/admin-api';
 import type { ProviderType } from '@/lib/admin-api';
 import { ApiError } from '@/lib/api';
+import { ImageUploader, uploadImageFile } from '@/components/shared/ImageUploader';
 import { CitySelect, CountrySelect } from '@/components/shared/ReferenceSelects';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -19,7 +20,7 @@ export default function CreateProviderPage() {
   // Hotel state (HTL-01)
   const [hotelName, setHotelName] = useState('');
   const [hotelDescription, setHotelDescription] = useState('');
-  const [countryId, setCountryId] = useState('');
+  const [countryCode, setCountryCode] = useState('');
   const [cityId, setCityId] = useState('');
   const [address, setAddress] = useState('');
   const [starRating, setStarRating] = useState('4');
@@ -32,7 +33,7 @@ export default function CreateProviderPage() {
   const [airlineCode, setAirlineCode] = useState('');
   const [airlineDescription, setAirlineDescription] = useState('');
   const [airlineCountry, setAirlineCountry] = useState('');
-  const [airlineLogo, setAirlineLogo] = useState('');
+  const [airlineLogoFiles, setAirlineLogoFiles] = useState<File[]>([]);
 
   const handleHotelSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,13 +67,19 @@ export default function CreateProviderPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await createAirlineProfile({
+      const created = await createAirlineProfile({
         name: airlineName.trim(),
         code: airlineCode.trim().toUpperCase(),
         description: airlineDescription.trim() || undefined,
         country: airlineCountry.trim() || undefined,
-        logo: airlineLogo.trim() || undefined,
       });
+      if (airlineLogoFiles[0]) {
+        await uploadImageFile(
+          `/airlines/${encodeURIComponent(created._id)}/logo`,
+          airlineLogoFiles[0],
+          'image',
+        );
+      }
       showToast('Airline profile created', 'success');
       router.push('/admin/providers');
     } catch (err) {
@@ -144,16 +151,16 @@ export default function CreateProviderPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <CountrySelect
               label="Country"
-              value={countryId}
+              value={countryCode}
               onChange={(v) => {
-                setCountryId(v);
+                setCountryCode(v);
                 setCityId('');
               }}
             />
             <CitySelect
               label="City"
               required
-              countryId={countryId || undefined}
+              countryCode={countryCode || undefined}
               value={cityId}
               onChange={setCityId}
             />
@@ -243,10 +250,12 @@ export default function CreateProviderPage() {
             onChange={(e) => setAirlineDescription(e.target.value)}
           />
 
-          <Input
-            label="Logo URL (optional)"
-            value={airlineLogo}
-            onChange={(e) => setAirlineLogo(e.target.value)}
+          <ImageUploader
+            label="Airline logo (optional)"
+            maxFiles={1}
+            files={airlineLogoFiles}
+            onChange={setAirlineLogoFiles}
+            disabled={submitting}
           />
 
           {error && (

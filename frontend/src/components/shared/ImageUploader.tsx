@@ -18,7 +18,7 @@ export function validateImageFile(file: File): string | null {
 export async function uploadImageFile<T = unknown>(
   endpoint: string,
   file: File,
-  fieldName = 'file',
+  fieldName = 'image',
 ): Promise<T> {
   const formData = new FormData();
   formData.append(fieldName, file);
