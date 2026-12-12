@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ApiError } from '@/lib/api';
+import { getRoleHome } from '@/lib/role-home';
 import { isEmail, safeNext } from '@/lib/validation';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -25,11 +26,16 @@ export function LoginForm({ next, expired = false }: LoginFormProps) {
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Already logged in (or just logged in): go where the person was headed.
+  // Already logged in (or just logged in): go where the person was headed, or to
+  // their role's own page (ACC-04) when they were not headed anywhere in particular.
   useEffect(() => {
-    if (!loading && user) {
-      router.replace(user.mustChangePassword ? '/change-password' : safeNext(next));
+    if (loading || !user) return;
+    if (user.mustChangePassword) {
+      router.replace('/change-password');
+      return;
     }
+    const target = safeNext(next);
+    router.replace(target !== '/' ? target : getRoleHome(user.role));
   }, [loading, user, router, next]);
 
   async function onSubmit(event: FormEvent) {
