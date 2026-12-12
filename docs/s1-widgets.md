@@ -3,19 +3,19 @@
 All shared widgets for Milestone 2 live under `frontend/src/components/shared/`, `frontend/src/components/ui/`, and `frontend/src/lib/`.
 
 ## 1. Reference Data Selects (`@/components/shared/ReferenceSelects`)
-- **`CountrySelect`**: Loads `GET /api/countries?limit=100`. Props: `label`, `value`, `onChange`, `error`, `required`.
-- **`CitySelect`**: Loads `GET /api/cities?limit=100` (pass optional `countryId` to filter by country).
+- **`CountrySelect`**: Loads `GET /api/countries?limit=100` (returns 2-letter `countryCode`). Props: `label`, `value`, `onChange`, `error`, `required`.
+- **`CitySelect`**: Loads `GET /api/cities?limit=100` (pass optional `countryCode` to filter by country).
 - **`CurrencySelect`**: Loads `GET /api/currencies`.
-- **`AirportAutocomplete`**: Debounced search against `GET /api/airports?search=...&limit=10`. Calls `onSelect(airport)` with `{ _id, iataCode, name, timeZone }`.
+- **`AirportAutocomplete`**: Debounced search against `GET /api/airports?q=...&limit=10`. Calls `onSelect(airport)` with `{ _id, iataCode, name, timeZone }`.
 
 ```tsx
-<CountrySelect label="Country" value={countryId} onChange={setCountryId} />
-<CitySelect label="City" countryId={countryId} value={cityId} onChange={setCityId} />
+<CountrySelect label="Country" value={countryCode} onChange={setCountryCode} />
+<CitySelect label="City" countryCode={countryCode} value={cityId} onChange={setCityId} />
 <AirportAutocomplete label="Departure" value={airportId} onSelect={(a) => setAirportId(a._id)} />
 ```
 
 ## 2. Image Uploader (`@/components/shared/ImageUploader`)
-Validates `JPG`/`PNG` up to `5 MB` per file (`GEN-08`). Also exports `validateImageFile(file)` and `uploadImageFile(endpoint, file, fieldName)`.
+Validates `JPG`/`PNG` up to `5 MB` per file (`GEN-08`). Also exports `validateImageFile(file)` and `uploadImageFile(endpoint, file, fieldName = 'image')`.
 
 ```tsx
 <ImageUploader label="Photos" maxFiles={5} files={files} onChange={setFiles} />

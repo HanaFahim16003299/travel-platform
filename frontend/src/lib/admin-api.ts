@@ -50,7 +50,6 @@ export interface CreateAirlineInput {
   name: string;
   code: string;
   description?: string;
-  logo?: string;
   country?: string;
 }
 
