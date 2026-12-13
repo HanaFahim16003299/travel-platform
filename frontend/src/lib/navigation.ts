@@ -23,6 +23,7 @@ const roleItems: Record<UserRole, NavItem[]> = {
     // Joumana Hozayen (BL2, HT2): the user's own posts and hotel bookings.
     { label: 'My posts', href: '/blog/mine' },
     { label: 'Hotel bookings', href: '/bookings/hotels' },
+    { label: 'Flight bookings', href: '/bookings/flights' },
   ],
   airline_moderator: [{ label: 'My airline', href: '/moderator/airline' }],
   hotel_moderator: [{ label: 'My hotel', href: '/moderator/hotel' }],
