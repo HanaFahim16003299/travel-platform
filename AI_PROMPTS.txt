@@ -609,3 +609,17 @@ Task: IT1 and IT2 frontend (itineraries, days, activities, budget, transport cos
 Prompt (summary): I asked Claude to assist me with my remaining frontend packages from the team sheet, using the existing UI kit and the backend API.
 What it produced: Next.js pages and components for the itinerary list, create form, detail page, days, activities with photos, budget entries, transport costs and the budget summary; docs/api/itineraries.md.
 What I checked or changed: I ran the backend and the frontend, logged in through Swagger, and tested creating, editing, reordering and deleting itineraries, days, activities, photos, budget entries and transport costs. I reviewed the pull requests before merging.
+================================================
+Date: 2026-12-13
+Student: Joumana Hozayen
+Tool: Claude
+Related Requirement: BLG-01, BLG-03, BLG-04, BLG-05, BLG-06, BLG-07, BLG-08, BLG-10, GEN-09
+Prompt:
+Context: Next.js 16 App Router frontend, NestJS 11 + MongoDB backend I Gave Claude the project description, the tutorials, the repository and the team plan.
+Role: Act as a Next.js developer who follows the project's existing patterns.
+Ask: Write the BL2 frontend step by step: create / edit post editor with images, my posts list with delete, like / unlike, comments (add, edit, delete), report post and comment, and fill the <PostInteractions /> slot.
+Format: One file at a time, with what it does and how to test it.
+Thresholds: Use the existing api, useAction, useAuth, ConfirmDialog and ImageUploader; Server Components by default and 'use client' only where needed; private pages as Dynamic SSR; loading, empty and error states and a confirmation before every delete.
+Done when: every BL2 row works in the browser and typecheck and lint pass.
+How the output was used:
+Claude wrote the pages and components (blog/new, blog/[id]/edit, blog/mine, PostEditor, MyPostRow, LikeButton, CommentForm, ReportButton, CommentItem, PostInteractions, lib/blog-interactions.ts) and added "My posts" to navigation.ts. Rejected one first version: saving a draft opened the public post page, which hides drafts, so it now goes to My posts. Accepted re-loading likedByMe in the browser, because the post page is ISR and cannot know the viewer. The code passed typecheck and lint. I tested writing, editing and deleting posts, likes, comments and reports in the browser.
