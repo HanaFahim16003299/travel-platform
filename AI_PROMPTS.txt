@@ -638,6 +638,7 @@ Done when: a user can book, list, cancel and review, and typecheck and lint pass
 How the output was used:
 Claude wrote the booking form, the bookings list and details pages, the cancel button with the refund quote, the review section, lib/hotel-bookings.ts and types/hotel-booking.ts. Rejected one first version: calling Date.now() inside the page broke a lint rule, so it moved to a helper. Accepted with a limit: the backend has no "my review of this booking" endpoint, so the page finds the review in the hotel's review list. The Pay button stays off until S2 is merged. I tested booking, the three tabs, cancelling and reviews in the browser.
 ================================================
+feature/AD2-admin-oversight
 ================================================
 Date: 2026-12-13
 Student: Mohamed Elhamy
@@ -650,6 +651,20 @@ Ask: Add admin pages for bookings, reports, and audit logs, then link them from 
 Format: Work step by step and stop after each page for browser testing.
 Thresholds: Reuse the typed API and UI helpers; include loading, empty, and error states; validate filters; confirm destructive moderation actions; do not edit the backend or commit/push.
 Done when: The three pages and admin navigation work, the required frontend checks pass, and the AI log entry is appended with the usage field left for the student.
+=======
+Date: 2026-12-13
+Student: Mohamed Elhamy
+Tool: AI assistant using Copilot SDK in VS Code
+Related Requirement: FLT-02, FLT-15
+Prompt:
+Context: Travel Planning and Booking Platform, frontend Milestone 2, package FL1 (flight search and details).
+Role: Act as a Next.js developer following AGENT_CONTEXT.md and PLAN_FL1.md.
+Ask: Implement FL1 step by step using the existing API helpers, UI kit, airport time-zone helpers and URL-driven server patterns. Complete types and data helpers, search form and passenger picker, results page and cards, details page and cabin table, loading states and final checks.
+Format: Add only the files named by each plan step, stop after each accepted step, and report the final files and assumptions.
+Thresholds: Frontend Next.js 16 App Router; no backend edits, commits or pushes; public flight data only; airport-local time display; URL-backed search state; loading, empty and error states; responsive layout from 375 px; disabled booking with a single centralized bookingHref constant for Karim.
+Done when: Steps 1 through 6 are complete and npx tsc --noEmit, npm run lint and npm run build pass.
+Other FLT requirement ids should be confirmed by the student against the project workbook.
+ develop
 How the output was used:
 TODO (student fills in after testing)
 ================================================
