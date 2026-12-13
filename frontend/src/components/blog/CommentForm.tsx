@@ -2,6 +2,7 @@
 // Add-comment form (BLG-05): Joumana Hozayen (BL2)
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { useAuth } from '@/components/auth/AuthProvider';
 import { CommentItem } from '@/components/blog/CommentItem';
 import { FormError, TextAreaField } from '@/components/itinerary/fields';
 import { Button } from '@/components/ui/Button';
@@ -14,6 +15,7 @@ interface CommentFormProps {
 }
 
 export function CommentForm({ postId }: CommentFormProps) {
+  const { user } = useAuth();
   const { run, pending } = useAction();
   const [content, setContent] = useState('');
   const [fieldError, setFieldError] = useState<string | undefined>();
@@ -40,8 +42,10 @@ export function CommentForm({ postId }: CommentFormProps) {
 
     const ok = await run(
       async () => {
-        const comment = await addComment(postId, text);
-        setJustPosted((list) => [...list, comment]);
+                const comment = await addComment(postId, text);
+        // POST /comments answers without the author's name, so we add it from the logged-in user.
+        const author = user ? { id: user._id, firstName: user.firstName, lastName: user.lastName } : null;
+        setJustPosted((list) => [...list, { ...comment, author: comment.author ?? author }]);
       },
       { success: 'Comment posted', onError: setServerError, refresh: false },
     );
