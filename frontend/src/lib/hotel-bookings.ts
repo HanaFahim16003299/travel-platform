@@ -10,6 +10,7 @@ import type {
   HotelSummary,
   RoomSelection,
 } from '@/types/hotel-booking';
+import { truncate } from 'fs';
 
 const enc = encodeURIComponent;
 
@@ -68,7 +69,7 @@ export function getHotelReviews(hotelId: string, page = 1) {
 
 // TODO(S2): when Karim's checkout page is merged, set CHECKOUT_READY to true and make
 // checkoutHref return his URL for a hotel booking (ask him for the exact path).
-export const CHECKOUT_READY = false;
+export const CHECKOUT_READY = true;
 export function checkoutHref(bookingId: string): string {
   return `/checkout/hotel/${enc(bookingId)}`;
 }
