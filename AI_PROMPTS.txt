@@ -609,3 +609,17 @@ Task: IT1 and IT2 frontend (itineraries, days, activities, budget, transport cos
 Prompt (summary): I asked Claude to assist me with my remaining frontend packages from the team sheet, using the existing UI kit and the backend API.
 What it produced: Next.js pages and components for the itinerary list, create form, detail page, days, activities with photos, budget entries, transport costs and the budget summary; docs/api/itineraries.md.
 What I checked or changed: I ran the backend and the frontend, logged in through Swagger, and tested creating, editing, reordering and deleting itineraries, days, activities, photos, budget entries and transport costs. I reviewed the pull requests before merging.
+================================================
+Date: 2026-12-13
+Student: Joumana Hozayen
+Tool: Claude
+Related Requirement: HTL-16, HTL-18, HTL-20, HTL-21, HTL-23
+Prompt:
+Context: package HT2 from the team plan, using the hotel-bookings, cancellation-quote and reviews endpoints.
+Role: Act as a Next.js developer who follows the project's existing patterns.
+Ask: Write the HT2 frontend step by step: hotel booking page /hotels/[id]/book with several rooms and adults and children per room, my hotel bookings grouped Upcoming / Past / Cancelled with details and cancel, and leave, edit and delete a review.
+Format: Files grouped by page, then a browser test checklist.
+Thresholds: Show the refund before cancelling; reviews only for completed stays; booking pages as Dynamic SSR; no payment code until Karim's checkout (S2) is merged.
+Done when: a user can book, list, cancel and review, and typecheck and lint pass.
+How the output was used:
+Claude wrote the booking form, the bookings list and details pages, the cancel button with the refund quote, the review section, lib/hotel-bookings.ts and types/hotel-booking.ts. Rejected one first version: calling Date.now() inside the page broke a lint rule, so it moved to a helper. Accepted with a limit: the backend has no "my review of this booking" endpoint, so the page finds the review in the hotel's review list. The Pay button stays off until S2 is merged. I tested booking, the three tabs, cancelling and reviews in the browser.
