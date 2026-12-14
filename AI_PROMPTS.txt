@@ -651,7 +651,7 @@ Ask: Add admin pages for bookings, reports, and audit logs, then link them from 
 Format: Work step by step and stop after each page for browser testing.
 Thresholds: Reuse the typed API and UI helpers; include loading, empty, and error states; validate filters; confirm destructive moderation actions; do not edit the backend or commit/push.
 Done when: The three pages and admin navigation work, the required frontend checks pass, and the AI log entry is appended with the usage field left for the student.
-=======
+
 Date: 2026-12-13
 Student: Mohamed Elhamy
 Tool: AI assistant using Copilot SDK in VS Code
