@@ -121,4 +121,29 @@ export function changeNights(hotelId: string, roomId: string, range: DateRange, 
     `/hotels/${id(hotelId)}/rooms/${id(roomId)}/availability`,
     { method: 'PATCH', json: { ...range, action } },
   );
+  
+}
+export type NightStatus = 'AVAILABLE' | 'BOOKED' | 'BLOCKED';
+
+export interface NightView {
+  date: string;
+  status: NightStatus;
+  bookingReference?: string;
+}
+
+export interface RoomStatusRow {
+  roomId: string;
+  name: string;
+  isActive: boolean;
+  nights: NightView[];
+}
+
+export function getRoomStatus(
+  hotelId: string,
+  params: DateRange & { page?: number; limit?: number },
+) {
+  const query = new URLSearchParams({ startDate: params.startDate, endDate: params.endDate });
+  if (params.page) query.set('page', String(params.page));
+  if (params.limit) query.set('limit', String(params.limit));
+  return api<Paginated<RoomStatusRow>>(`/hotels/${id(hotelId)}/availability?${query.toString()}`);
 }
