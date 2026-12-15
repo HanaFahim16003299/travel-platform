@@ -13,6 +13,7 @@ import { DayList } from '@/components/itinerary/DayList';
 import { ItineraryForm } from '@/components/itinerary/ItineraryForm';
 import { VisibilityBadge } from '@/components/itinerary/VisibilityBadge';
 import { api } from '@/lib/api';
+import { downloadFile } from '@/lib/download-file';
 import { cityNameMap, formatDateRange } from '@/lib/itinerary-format';
 import { pluralize } from '@/lib/pluralize';
 import { useAction } from '@/lib/use-action';
@@ -93,6 +94,18 @@ export function ItineraryEditor({ itinerary, summary, countries, cities, currenc
               Make public
             </Button>
           )}
+          <Button
+            variant="secondary"
+            isLoading={pending}
+            onClick={() =>
+              run(() => downloadFile(`/api/itineraries/${itinerary._id}/pdf`, 'itinerary.pdf'), {
+                refresh: false,
+                success: 'PDF downloaded',
+              })
+            }
+          >
+            Download PDF
+          </Button>
           <Button variant="danger" onClick={() => setConfirmingDelete(true)}>
             Delete itinerary
           </Button>
