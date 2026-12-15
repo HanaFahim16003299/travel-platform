@@ -17,27 +17,13 @@ import type {
   HotelBookingStatus,
 } from '@/types/admin-oversight';
 
-const flightStatuses: FlightBookingStatus[] = [
-  'DRAFT',
-  'PENDING_PAYMENT',
-  'CONFIRMED',
-  'COMPLETED',
-  'EXPIRED',
-  'CANCELLED',
-];
+const hotelStatuses: HotelBookingStatus[] = ['Pending Payment', 'Confirmed', 'Cancelled', 'Expired', 'Completed'];
+const flightStatuses: FlightBookingStatus[] = ['Draft', ...hotelStatuses];
 
-const hotelStatuses: HotelBookingStatus[] = [
-  'Pending Payment',
-  'Confirmed',
-  'Cancelled',
-  'Expired',
-  'Completed',
-];
 
 const statusBadgeClasses: Record<string, string> = {
   confirmed: 'bg-green-100 text-green-800',
   completed: 'bg-green-100 text-green-800',
-  pending_payment: 'bg-yellow-100 text-yellow-800',
   'pending payment': 'bg-yellow-100 text-yellow-800',
   cancelled: 'bg-red-100 text-red-800',
   expired: 'bg-gray-200 text-gray-700',
@@ -116,7 +102,7 @@ export default function AdminBookingsPage() {
       ? flightStatuses
       : typeFilter === 'hotel'
         ? hotelStatuses
-        : [...flightStatuses, ...hotelStatuses];
+        : flightStatuses;
 
   return (
     <div className="space-y-6">

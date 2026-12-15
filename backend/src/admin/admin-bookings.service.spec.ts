@@ -31,7 +31,7 @@ describe('AdminBookingsService', () => {
           {
             _id: fId,
             userId: uId,
-            status: 'CONFIRMED',
+            status: 'Confirmed',
             totalPrice: 300,
             currency: 'USD',
             bookingReference: 'ABC123',

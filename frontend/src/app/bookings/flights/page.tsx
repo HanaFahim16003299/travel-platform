@@ -43,7 +43,7 @@ export default async function Flights({
           </strong>
           <p>{new Date(b.segments[0].departureAt).toUTCString()}</p>
           <p>
-            {b.status.replaceAll('_', ' ')} · {formatMoney(b.totalPrice, b.currency)}
+            {b.status} · {formatMoney(b.totalPrice, b.currency)}
           </p>
         </Link>
       ))}

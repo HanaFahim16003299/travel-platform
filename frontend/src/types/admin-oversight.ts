@@ -1,19 +1,14 @@
 // Admin oversight types: Mohamed Elhamy (AD2)
 
 export type AdminBookingType = 'flight' | 'hotel';
-export type FlightBookingStatus =
-  | 'DRAFT'
-  | 'PENDING_PAYMENT'
-  | 'CONFIRMED'
-  | 'COMPLETED'
-  | 'EXPIRED'
-  | 'CANCELLED';
+// GEN-11: flights and hotels use the same status words (flights add Draft).
 export type HotelBookingStatus =
   | 'Pending Payment'
   | 'Confirmed'
   | 'Cancelled'
   | 'Expired'
   | 'Completed';
+export type FlightBookingStatus = 'Draft' | HotelBookingStatus;
 export type AdminBookingStatus = FlightBookingStatus | HotelBookingStatus;
 
 export interface AdminFlightBookingDates {

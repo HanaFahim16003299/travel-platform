@@ -135,7 +135,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** FLT-22 / PAY-02: accept the airline policies and hold the seats for 10 minutes (status becomes PENDING_PAYMENT) */
+        /** FLT-22 / PAY-02: accept the airline policies and hold the seats for 10 minutes (status becomes Pending Payment) */
         post: operations["FlightBookingsController_hold"];
         delete?: never;
         options?: never;
@@ -1941,7 +1941,7 @@ export interface components {
             passengers: components["schemas"]["PassengerDto"][];
         };
         HoldFlightBookingDto: {
-            /** @description Id of your DRAFT booking */
+            /** @description Id of your Draft booking */
             bookingId: string;
             /**
              * @description PAY-02: must be true. Confirms you accepted the airline's baggage and cancellation policies shown in the booking summary. The time of acceptance is stored on the booking.

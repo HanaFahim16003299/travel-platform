@@ -49,7 +49,7 @@ export default function Payment({ type, id, back, total, draft, accepted, expiry
         if (result.status === 'Succeeded') {
           const booking = await api<{ status: string }>('/' + type + '-bookings/' + id, { cache: 'no-store' });
           if (stopped) return;
-          if (!['CONFIRMED', 'Confirmed', 'COMPLETED', 'Completed'].includes(booking.status)) {
+          if (!['Confirmed', 'Completed'].includes(booking.status)) {
             throw Error('Booking confirmation pending');
           }
           window.location.replace(back);
