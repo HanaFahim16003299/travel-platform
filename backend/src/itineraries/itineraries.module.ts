@@ -22,6 +22,9 @@ import { BudgetSummaryService } from './budgets/budget-summary.service.js';
 import { BudgetSummaryController } from './budgets/budget-summary.controller.js';
 // Changed by Mohamed Hesham: ITN-18
 import { ExchangeRatesModule } from '../exchange-rates/exchange-rates.module.js';
+// ITN-28
+import { ItineraryPdfService } from './pdf/itinerary-pdf.service.js';
+import { ItineraryPdfController } from './pdf/itinerary-pdf.controller.js';
 import { ItineraryStore } from './shared/itinerary-store.service.js';
 import { ItinerariesService } from './core/itineraries.service.js';
 import { ItinerariesController } from './core/itineraries.controller.js';
@@ -63,6 +66,7 @@ import { ItineraryModerationService } from './moderation/itinerary-moderation.se
     TransportCostsController,
     BudgetSummaryController,
     ActivityImagesController,
+    ItineraryPdfController,
   ],
   providers: [
     ItineraryStore,
@@ -77,6 +81,7 @@ import { ItineraryModerationService } from './moderation/itinerary-moderation.se
     TransportCostsService,
     BudgetSummaryService,
     ActivityImagesService,
+    ItineraryPdfService,
   ],
   // For teammates: Hana Fahim (store.loadOwned for activities/budgets),
   // Mohamed Elhamy (moderation for GEN-10, publicItineraries.listByAuthor for BLG-12).

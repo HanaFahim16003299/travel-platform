@@ -85,5 +85,17 @@ Currencies must be codes from `GET /currencies`; an unknown code answers 400.
 | `GET /itineraries/:id/hotels?group=1` | Hotels in one city group. Check-in is the group's first day, check-out the day after its last. Also `guests`, `rooms`, `sort` (`price` or `rating`), `page`, `limit` |
 | `GET /itineraries/:id/flights?originAirportId=...` | Flights from an origin airport to the city of day 1. Also `tripType`, `departureDate`, `returnDate`, `adults`, `children`, `infants`, `cabinClass` |
 
+## Downloading an itinerary as a PDF (ITN-28) — user, owner only
+
+| Route | What it does |
+|---|---|
+| `GET /itineraries/:id/pdf` | Returns the itinerary as a PDF file (`Content-Type: application/pdf`, `Content-Disposition: attachment; filename="itinerary-<title>.pdf"`) |
+
+The PDF has the title, dates, countries, the budget (total, per category, per city, with the exchange-rate date) and one section per day with its city, notes, activities (time order), budget entries, transport costs and the day total. Totals come from the same budget summary as `GET /itineraries/:id/budget`.
+
+Errors: `400` invalid id, `401` not logged in, `403` the itinerary belongs to someone else (public itineraries are **not** downloadable by others), `404` not found.
+
+Limits: the built-in PDF font only prints Latin letters, digits and common punctuation, so characters such as Arabic, Chinese or emoji are printed as `?`. Activity photos are not embedded (the PDF only says how many photos an activity has).
+
 ## Not available yet
-- `GET /itineraries/:id/pdf` (ITN-28, optional) and `POST /itineraries/:id/bookings` (ITN-27, optional) do not exist in the backend.
+- `POST /itineraries/:id/bookings` (ITN-27, optional) does not exist in the backend.

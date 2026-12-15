@@ -139,4 +139,20 @@ export class ReferenceDataService {
     if (!code) return false;
     return (await this.countries.exists({ code: code.toUpperCase() })) !== null;
   }
+
+  /** Names of seeded cities by id; unknown or invalid ids are left out (used by the itinerary PDF, ITN-28). */
+  async cityNames(ids: unknown[]): Promise<Map<string, string>> {
+    const valid = [...new Set(ids.map(String))].filter((id) => isValidObjectId(id));
+    if (valid.length === 0) return new Map();
+    const docs = await this.cities.find({ _id: { $in: valid } }).select('name').lean();
+    return new Map(docs.map((c) => [String(c._id), c.name]));
+  }
+
+  /** Names of seeded countries by id; unknown or invalid ids are left out (ITN-28). */
+  async countryNames(ids: unknown[]): Promise<Map<string, string>> {
+    const valid = [...new Set(ids.map(String))].filter((id) => isValidObjectId(id));
+    if (valid.length === 0) return new Map();
+    const docs = await this.countries.find({ _id: { $in: valid } }).select('name').lean();
+    return new Map(docs.map((c) => [String(c._id), c.name]));
+  }
 }
