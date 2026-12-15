@@ -18,7 +18,13 @@ const publicItems: NavItem[] = [
 // A lookup table is easier to read and extend than an if/else chain:
 // to give a role a new link, add one line here.
 const roleItems: Record<UserRole, NavItem[]> = {
-  user: [{ label: 'Itineraries', href: '/itineraries' }],
+  user: [
+    { label: 'Itineraries', href: '/itineraries' },
+    // Joumana Hozayen (BL2, HT2): the user's own posts and hotel bookings.
+    { label: 'My posts', href: '/blog/mine' },
+    { label: 'Hotel bookings', href: '/bookings/hotels' },
+    { label: 'Flight bookings', href: '/bookings/flights' },
+  ],
   airline_moderator: [{ label: 'My airline', href: '/moderator/airline' }],
   hotel_moderator: [{ label: 'My hotel', href: '/moderator/hotel' }],
   admin: [{ label: 'Admin', href: '/admin' }],

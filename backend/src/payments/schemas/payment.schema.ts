@@ -41,9 +41,6 @@ export class Payment {
   @Prop({ type: Number, default: 1, min: 1 })
   attemptCount: number;
 
-  @Prop({ type: String })
-  failureReason?: string;
-
   @Prop({ type: Date })
   paidAt?: Date;
 

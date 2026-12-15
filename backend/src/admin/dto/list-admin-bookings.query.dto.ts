@@ -1,7 +1,12 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsDateString, IsEnum, IsInt, IsMongoId, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsDateString, IsEnum, IsIn, IsInt, IsMongoId, IsOptional, Max, Min } from 'class-validator';
+import { FlightBookingStatus } from '../../flight-bookings/flight-booking.enums.js';
+import { BookingStatus } from '../../hotel-bookings/enums/booking-status.enum.js';
 import { BookingType } from '../../payments/enums/payment.enums.js';
+
+// GEN-11: flights and hotels share one set of words (flights add Draft).
+const BOOKING_STATUSES = [...new Set<string>([...Object.values(FlightBookingStatus), ...Object.values(BookingStatus)])];
 
 export class ListAdminBookingsQueryDto {
   @ApiPropertyOptional({ enum: BookingType, description: 'Filter by booking type (flight or hotel)' })
@@ -9,9 +14,9 @@ export class ListAdminBookingsQueryDto {
   @IsEnum(BookingType)
   type?: BookingType;
 
-  @ApiPropertyOptional({ description: 'Filter by booking status' })
+  @ApiPropertyOptional({ enum: BOOKING_STATUSES, description: 'Filter by booking status' })
   @IsOptional()
-  @IsString()
+  @IsIn(BOOKING_STATUSES)
   status?: string;
 
   @ApiPropertyOptional({ description: 'Filter by user ID' })

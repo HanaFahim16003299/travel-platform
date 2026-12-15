@@ -25,6 +25,24 @@ const cards = [
     href: '/admin/providers/new',
     action: 'Create Provider',
   },
+  {
+    title: 'Manage Bookings',
+    description: 'View and filter all flight and hotel bookings.',
+    href: '/admin/bookings',
+    action: 'Open Bookings',
+  },
+  {
+    title: 'Review Content Reports',
+    description: 'Review reported posts, comments, reviews, and itineraries.',
+    href: '/admin/reports',
+    action: 'Open Reports',
+  },
+  {
+    title: 'Audit Logs',
+    description: 'View and filter administrative actions.',
+    href: '/admin/audit-logs',
+    action: 'Open Audit Logs',
+  },
 ];
 
 export default function AdminOverviewPage() {

@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsBoolean, IsMongoId } from 'class-validator';
 
 export class HoldFlightBookingDto {
-  @ApiProperty({ description: 'Id of your DRAFT booking' })
+  @ApiProperty({ description: 'Id of your Draft booking' })
   @IsMongoId()
   bookingId: string;
 

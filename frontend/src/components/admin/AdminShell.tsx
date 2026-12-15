@@ -18,6 +18,9 @@ const adminLinks = [
   { href: '/admin/accounts', label: 'Accounts' },
   { href: '/admin/moderators/new', label: 'Create Moderator' },
   { href: '/admin/providers', label: 'Providers' },
+  { href: '/admin/bookings', label: 'Bookings' },
+  { href: '/admin/reports', label: 'Reports' },
+  { href: '/admin/audit-logs', label: 'Audit logs' },
   { href: '/admin/providers/new', label: 'Create Hotel / Airline' },
 ];
 
