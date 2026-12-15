@@ -100,3 +100,25 @@ export function updateRoom(hotelId: string, roomId: string, input: Partial<RoomI
 export function deleteRoom(hotelId: string, roomId: string) {
   return api<{ message: string }>(`/hotels/${id(hotelId)}/rooms/${id(roomId)}`, { method: 'DELETE' });
 }
+export type NightAction = 'BLOCK' | 'UNBLOCK' | 'REMOVE';
+
+export interface DateRange {
+  /** First night, "YYYY-MM-DD". */
+  startDate: string;
+  /** Day after the last night (like a check-out day), "YYYY-MM-DD". */
+  endDate: string;
+}
+
+export function openNights(hotelId: string, roomId: string, range: DateRange) {
+  return api<{ created: number }>(`/hotels/${id(hotelId)}/rooms/${id(roomId)}/availability`, {
+    method: 'POST',
+    json: range,
+  });
+}
+
+export function changeNights(hotelId: string, roomId: string, range: DateRange, action: NightAction) {
+  return api<{ requested: number; modified?: number; removed?: number }>(
+    `/hotels/${id(hotelId)}/rooms/${id(roomId)}/availability`,
+    { method: 'PATCH', json: { ...range, action } },
+  );
+}
