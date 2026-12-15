@@ -58,7 +58,7 @@ export class FlightBookingsController {
   @Auth(Role.User)
   @ApiOperation({
     summary:
-      'FLT-22 / PAY-02: accept the airline policies and hold the seats for 10 minutes (status becomes PENDING_PAYMENT)',
+      'FLT-22 / PAY-02: accept the airline policies and hold the seats for 10 minutes (status becomes Pending Payment)',
   })
   @ApiBadRequestResponse({ description: 'Policies not accepted' })
   @ApiConflictResponse({

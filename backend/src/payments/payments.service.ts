@@ -160,7 +160,6 @@ export class PaymentsService {
 
     payment.stripePaymentIntentId = intent.id;
     payment.status = PaymentStatus.Pending;
-    payment.failureReason = undefined;
     payment.attemptCount += 1;
     await payment.save();
     return this.withClientSecret(payment, intent);
@@ -261,7 +260,6 @@ export class PaymentsService {
 
     payment.status = PaymentStatus.Succeeded;
     payment.paidAt = new Date();
-    payment.failureReason = undefined;
     await payment.save();
 
     const bookingId = String(payment.bookingId);
@@ -288,7 +286,6 @@ export class PaymentsService {
     if (!payment || payment.status === PaymentStatus.Succeeded) return;
 
     payment.status = PaymentStatus.Failed;
-    payment.failureReason = intent.last_payment_error?.message ?? 'Payment failed';
     await payment.save();
 
     await this.releaseExpiredInventory(payment.bookingType, String(payment.bookingId));
@@ -297,7 +294,7 @@ export class PaymentsService {
       userId: String(payment.userId),
       type: NotificationType.PaymentUpdate,
       title: 'Payment failed',
-      message: `Your payment of ${payment.amount} ${payment.currency} failed: ${payment.failureReason}`,
+      message: `Your payment of ${payment.amount} ${payment.currency} failed: ${intent.last_payment_error?.message ?? 'Payment failed'}`,
       referenceType: 'payment',
       referenceId: String(payment._id),
     });

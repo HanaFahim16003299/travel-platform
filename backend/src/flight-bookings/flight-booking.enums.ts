@@ -1,10 +1,14 @@
+/**
+ * GEN-11: the stored words are the requirement's lifecycle words, the same as the hotel
+ * BookingStatus. Draft is flight-only: a basket that holds no seats yet.
+ */
 export enum FlightBookingStatus {
-  DRAFT = 'DRAFT',
-  PENDING_PAYMENT = 'PENDING_PAYMENT',
-  CONFIRMED = 'CONFIRMED',
-  COMPLETED = 'COMPLETED',
-  EXPIRED = 'EXPIRED',
-  CANCELLED = 'CANCELLED',
+  DRAFT = 'Draft',
+  PENDING_PAYMENT = 'Pending Payment',
+  CONFIRMED = 'Confirmed',
+  COMPLETED = 'Completed',
+  EXPIRED = 'Expired',
+  CANCELLED = 'Cancelled',
 }
 
 export enum PassengerType {

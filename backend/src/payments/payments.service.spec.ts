@@ -16,6 +16,7 @@ import {
 } from './enums/payment.enums.js';
 import { PaymentsService } from './payments.service.js';
 import { RefundsService } from './refunds.service.js';
+import { PaymentSchema } from './schemas/payment.schema.js';
 
 const USER_ID = new Types.ObjectId().toHexString();
 const OTHER_USER_ID = new Types.ObjectId().toHexString();
@@ -349,6 +350,57 @@ describe('PaymentsService & RefundsService', () => {
 
     await paymentsService.handleWebhook(Buffer.from('{}'), 'sig_ok');
     expect(hotelExpireIfDueMock).toHaveBeenCalledWith(BOOKING_ID);
+  });
+
+  // Added by Mohamed Hesham: PAY-01 - the requirement stores only id, amount, currency and status.
+  it('PAY-01: a failed payment stores no failure text', async () => {
+    const payment: Record<string, unknown> = {
+      _id: PAYMENT_ID,
+      userId: new Types.ObjectId(USER_ID),
+      bookingType: BookingType.Hotel,
+      bookingId: new Types.ObjectId(BOOKING_ID),
+      amount: 150,
+      currency: 'USD',
+      status: PaymentStatus.Pending,
+      save: vi.fn().mockResolvedValue(undefined),
+    };
+    paymentModel.findOne.mockResolvedValue(payment);
+    stripeMock.webhooks.constructEvent.mockReturnValue({
+      type: 'payment_intent.payment_failed',
+      data: { object: { id: 'pi_123', last_payment_error: { message: 'Card declined' } } },
+    });
+
+    await paymentsService.handleWebhook(Buffer.from('{}'), 'sig_ok');
+
+    expect(payment.status).toBe(PaymentStatus.Failed);
+    expect(payment).not.toHaveProperty('failureReason');
+  });
+
+  it('PAY-01: the user is still told why the payment failed', async () => {
+    paymentModel.findOne.mockResolvedValue({
+      _id: PAYMENT_ID,
+      userId: new Types.ObjectId(USER_ID),
+      bookingType: BookingType.Hotel,
+      bookingId: new Types.ObjectId(BOOKING_ID),
+      amount: 150,
+      currency: 'USD',
+      status: PaymentStatus.Pending,
+      save: vi.fn().mockResolvedValue(undefined),
+    });
+    stripeMock.webhooks.constructEvent.mockReturnValue({
+      type: 'payment_intent.payment_failed',
+      data: { object: { id: 'pi_123', last_payment_error: { message: 'Card declined' } } },
+    });
+
+    await paymentsService.handleWebhook(Buffer.from('{}'), 'sig_ok');
+
+    expect(notificationsService.create).toHaveBeenCalledWith(
+      expect.objectContaining({ message: expect.stringContaining('Card declined') }),
+    );
+  });
+
+  it('PAY-01: the payment schema has no failureReason field', () => {
+    expect(PaymentSchema.path('failureReason')).toBeUndefined();
   });
 
   // Added by Mohamed Hesham: PAY-01

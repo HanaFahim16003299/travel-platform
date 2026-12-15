@@ -120,14 +120,14 @@ export default async function Checkout({ params }: { params: Promise<{ type: str
           <p>The first flight’s cancellation policy applies to the whole booking.</p>
         )}
       </section>
-      {['DRAFT', 'PENDING_PAYMENT', 'Pending Payment'].includes(p.status) ? (
+      {['Draft', 'Pending Payment'].includes(p.status) ? (
         <Payment
           key={id}
           id={id}
           type={type}
           back={back}
           total={total}
-          draft={p.status === 'DRAFT'}
+          draft={p.status === 'Draft'}
           accepted={!!p.policyAcceptedAt}
           expiry={flight?.holdExpiresAt ?? hotel?.expiresAt}
         />

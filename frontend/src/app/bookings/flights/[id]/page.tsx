@@ -14,7 +14,7 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
       <Link href="/bookings/flights">← My flight bookings</Link>
       <h1 className="text-3xl font-bold">{b.bookingReference ?? 'Flight booking'}</h1>
       <p>
-        {b.status.replaceAll('_', ' ')} · {formatMoney(b.totalPrice, b.currency)}
+        {b.status} · {formatMoney(b.totalPrice, b.currency)}
       </p>
       {b.segments.map((s, i) => (
         <section className={panel} key={i}>
@@ -35,18 +35,18 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
           </p>
         ))}
       </section>
-      {['DRAFT', 'PENDING_PAYMENT'].includes(b.status) && (
+      {['Draft', 'Pending Payment'].includes(b.status) && (
         <Link className={button} href={'/checkout/flight/' + id}>
           Continue to checkout
         </Link>
       )}
-      {['CONFIRMED', 'COMPLETED'].includes(b.status) && (
+      {['Confirmed', 'Completed'].includes(b.status) && (
         <a className={button} href={'/api/flight-bookings/' + id + '/e-ticket'} download>
           Download e-ticket (PDF)
         </a>
       )}
-      {b.status === 'CONFIRMED' && <CancelFlight id={id} />}
-      {b.status === 'CANCELLED' && (
+      {b.status === 'Confirmed' && <CancelFlight id={id} />}
+      {b.status === 'Cancelled' && (
         <p>
           Refund · {formatMoney(b.refundAmount ?? 0, b.currency)} · {b.refundStatus ?? 'No refund due'}
         </p>

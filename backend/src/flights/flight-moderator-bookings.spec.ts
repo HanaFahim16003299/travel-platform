@@ -130,7 +130,7 @@ describe('FlightsService moderator views (FLT-29)', () => {
       'bookingReference,status,cabin,seats,firstName,lastName,type,ticketNumber',
     );
     expect(row).toBe(
-      '"K7M2QX","CONFIRMED","economy","1","Sara","Ali","ADULT","K7M2QX-01"',
+      '"K7M2QX","Confirmed","economy","1","Sara","Ali","ADULT","K7M2QX-01"',
     );
     expect(csv).not.toContain('SECRET-PASSPORT');
   });
