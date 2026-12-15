@@ -81,3 +81,22 @@ export function deleteHotelImage(hotelId: string, imageUrl: string) {
   const filename = imageUrl.split('/').pop() ?? '';
   return api<ModeratorHotel>(`/hotels/${id(hotelId)}/images/${id(filename)}`, { method: 'DELETE' });
 }
+export function listRooms(hotelId: string, params: { page?: number; limit?: number } = {}) {
+  const query = new URLSearchParams();
+  if (params.page) query.set('page', String(params.page));
+  if (params.limit) query.set('limit', String(params.limit));
+  const qs = query.toString();
+  return api<Paginated<Room>>(`/hotels/${id(hotelId)}/rooms${qs ? `?${qs}` : ''}`);
+}
+
+export function createRoom(hotelId: string, input: RoomInput) {
+  return api<Room>(`/hotels/${id(hotelId)}/rooms`, { method: 'POST', json: input });
+}
+
+export function updateRoom(hotelId: string, roomId: string, input: Partial<RoomInput> & { isActive?: boolean }) {
+  return api<Room>(`/hotels/${id(hotelId)}/rooms/${id(roomId)}`, { method: 'PATCH', json: input });
+}
+
+export function deleteRoom(hotelId: string, roomId: string) {
+  return api<{ message: string }>(`/hotels/${id(hotelId)}/rooms/${id(roomId)}`, { method: 'DELETE' });
+}
