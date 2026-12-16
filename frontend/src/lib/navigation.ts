@@ -12,6 +12,7 @@ const publicItems: NavItem[] = [
   { label: 'Hotels', href: '/hotels' },
   { label: 'Flights', href: '/flights' },
   { label: 'Blog', href: '/blog' },
+  { label: 'Trips', href: '/itineraries/public' },
 ];
 
 // Extra links each role gets on top of the public ones.
