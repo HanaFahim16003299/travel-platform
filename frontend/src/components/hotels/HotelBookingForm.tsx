@@ -18,6 +18,8 @@ import type { FreeRoom, FreeRoomsResult, HotelSummary } from '@/types/hotel-book
 
 interface HotelBookingFormProps {
   hotel: HotelSummary;
+  initialCheckIn?: string;
+  initialCheckOut?: string;
 }
 
 // The guests chosen for one room.
@@ -44,11 +46,11 @@ function checkDates(checkIn: string, checkOut: string): string | null {
   return null;
 }
 
-export function HotelBookingForm({ hotel }: HotelBookingFormProps) {
+export function HotelBookingForm({ hotel, initialCheckIn = '', initialCheckOut = '' }: HotelBookingFormProps) {
   const router = useRouter();
   const { showToast } = useToast();
-  const [checkIn, setCheckIn] = useState('');
-  const [checkOut, setCheckOut] = useState('');
+  const [checkIn, setCheckIn] = useState(initialCheckIn);
+  const [checkOut, setCheckOut] = useState(initialCheckOut);
   // Bumped to load the free rooms again (Try again, or after someone else took a room).
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<RoomsResult | null>(null);

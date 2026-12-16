@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Input } from '@/components/ui/Input';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -7,7 +8,10 @@ import { firstValue, parsePage } from '@/lib/search-params';
 import { formatMoney } from '@/lib/itinerary-format';
 import { ApiError } from '@/lib/api';
 
-export const metadata = { title: 'Search hotels' };
+export const metadata: Metadata = {
+  title: 'Search hotels',
+  description: 'Find available hotels by destination, travel dates, price and guest rating.',
+};
 const keys = ['destination','startDate','endDate','guests','rooms','minPrice','maxPrice','minRating','sort','order'] as const;
 export default async function HotelsPage({ searchParams }: PageProps<'/hotels'>) {
   const params = await searchParams;

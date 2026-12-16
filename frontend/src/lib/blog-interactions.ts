@@ -94,7 +94,7 @@ export function deleteComment(commentId: string) {
 
 // ---------- Reports (GEN-09) ----------
 
-export type ReportTarget = 'posts' | 'comments';
+export type ReportTarget = 'posts' | 'comments' | 'reviews';
 
 export function reportContent(target: ReportTarget, id: string, reason: string) {
   return api<unknown>(`/${target}/${enc(id)}/report`, { method: 'POST', json: { reason } });

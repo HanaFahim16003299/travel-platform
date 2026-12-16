@@ -1,6 +1,6 @@
 'use client';
 // Report button and form (GEN-09): Joumana Hozayen (BL2)
-// Works for a post or a comment: pass target="posts" or target="comments".
+// HT1 integration: also handles hotel reviews through the same GEN-09 flow.
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { FormError, TextAreaField } from '@/components/itinerary/fields';
@@ -71,7 +71,7 @@ export function ReportButton({ target, id, label = 'Report' }: ReportButtonProps
 
       <Modal
         open={open}
-        title={target === 'posts' ? 'Report this post' : 'Report this comment'}
+        title={target === 'posts' ? 'Report this post' : target === 'reviews' ? 'Report this review' : 'Report this comment'}
         onClose={close}
         hideCloseButton
       >
