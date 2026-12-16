@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { formatDate } from '@/lib/format-date';
@@ -10,6 +11,8 @@ export interface NotificationItem {
   message: string;
   type: string;
   read: boolean;
+  referenceType?: string;
+  referenceId?: string;
   createdAt: string;
 }
 
@@ -151,6 +154,18 @@ export function NotificationsBell() {
                       <p className="mt-0.5 text-xs text-gray-600">{item.message}</p>
                       <p className="mt-1 text-[11px] text-muted-500">{formatDate(item.createdAt)}</p>
                     </button>
+                    {item.referenceType === 'refund' && item.referenceId && (
+                      <Link
+                        className="block px-4 pb-3 text-sm text-primary-700 underline"
+                        href={'/refunds/' + encodeURIComponent(item.referenceId)}
+                        onClick={() => {
+                          if (!item.read) void markRead(item._id);
+                          setOpen(false);
+                        }}
+                      >
+                        View refund details
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>

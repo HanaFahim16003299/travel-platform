@@ -123,6 +123,11 @@ export default async function HotelBookingPage({ params }: PageProps<'/bookings/
             {formatMoney(booking.refundAmount ?? 0, booking.currency)} ({booking.refundPercent ?? 0}%) —{' '}
             {booking.refundStatus ?? 'Not Required'}
           </p>
+          {booking.refundId && (
+  <TextLink href={'/refunds/' + booking.refundId}>
+    View refund details
+  </TextLink>
+)}
         </section>
       )}
 

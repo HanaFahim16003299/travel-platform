@@ -602,10 +602,15 @@ export class HotelBookingsService implements OnModuleInit {
             : refundDoc.status === RefundStatus.Failed
               ? 'Failed'
               : 'Pending';
-        await this.bookingModel.updateOne(
-          { _id: result.booking._id },
-          { $set: { refundStatus: nextStatus } },
-        );
+              await this.bookingModel.updateOne(
+        { _id: result.booking._id },
+        {
+          $set: {
+            refundStatus: nextStatus,
+            refundId: String(refundDoc._id),
+          },
+        },
+      );
         result.booking.refundStatus = nextStatus;
         result.refund.status = nextStatus;
         result.refund.refundId = String(refundDoc._id);

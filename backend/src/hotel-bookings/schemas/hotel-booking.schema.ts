@@ -171,6 +171,9 @@ refundPercent: number;
 })
 refundStatus: string;
 
+@Prop({ type: String })
+refundId?: string;
+
 // Refund request timestamp
 @Prop({ type: Date, default: null })
 refundRequestedAt: Date | null;

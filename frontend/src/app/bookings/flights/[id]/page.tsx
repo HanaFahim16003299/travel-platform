@@ -47,10 +47,20 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
       )}
       {b.status === 'Confirmed' && <CancelFlight id={id} />}
       {b.status === 'Cancelled' && (
-        <p>
-          Refund · {formatMoney(b.refundAmount ?? 0, b.currency)} · {b.refundStatus ?? 'No refund due'}
-        </p>
-      )}
+  <p>
+    Refund · {formatMoney(b.refundAmount ?? 0, b.currency)} ·{' '}
+    {b.refundStatus ?? 'No refund due'}
+
+    {b.refundId && (
+      <Link
+        href={'/refunds/' + b.refundId}
+        className="mt-2 block text-primary-700 underline"
+      >
+        View refund details
+      </Link>
+    )}
+  </p>
+)}
     </div>
   );
 }
