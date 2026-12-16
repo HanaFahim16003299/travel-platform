@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useAuth } from '@/components/auth/AuthProvider';
+import { FlightBookings } from '@/components/moderator/FlightBookings';
 import { CabinForm } from '@/components/moderator/CabinForm';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -164,7 +165,7 @@ export default function FlightDetailsPage() {
         </ul>
       </div>
 
-      {/* Bookings + passenger export (Task 84) go here. */}
+      <FlightBookings flightId={flight._id} flightNumber={flight.flightNumber} />
 
       <Modal open={editor !== null} title={editor === 'new' ? 'Add a cabin' : 'Edit cabin'} onClose={() => setEditor(null)} hideCloseButton>
         {editor !== null && (

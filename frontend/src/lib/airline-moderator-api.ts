@@ -199,3 +199,34 @@ export function updateCabin(flightId: string, cabinId: string, input: Partial<Ca
 
 /** Seats already sold in a cabin: the capacity can never go below this. */
 export const soldSeats = (cabin: FlightCabin) => cabin.capacity - cabin.availableSeats;
+// ---------- Flight bookings (Task 84) ----------
+
+export interface FlightBookingPassenger {
+  firstName: string;
+  lastName: string;
+  type: string; // adult / child / infant
+  ticketNumber?: string;
+}
+
+export interface FlightBookingView {
+  id: string;
+  bookingReference: string | null;
+  status: 'Confirmed' | 'Cancelled';
+  cabin: CabinClass | null;
+  seats: number;
+  passengers: FlightBookingPassenger[];
+}
+
+export function listFlightBookings(flightId: string, params: { page?: number; limit?: number } = {}) {
+  const query = new URLSearchParams();
+  if (params.page) query.set('page', String(params.page));
+  if (params.limit) query.set('limit', String(params.limit));
+  const qs = query.toString();
+  return api<Paginated<FlightBookingView>>(`/flights/${id(flightId)}/bookings${qs ? `?${qs}` : ''}`);
+}
+
+/**
+ * The passenger list is a CSV FILE, not JSON, so it is NOT fetched with api() (which calls res.json()).
+ * A normal link to this URL lets the browser download it; the login cookie goes along through the /api proxy.
+ */
+export const passengerExportUrl = (flightId: string) => `/api/flights/${id(flightId)}/passengers/export`;
