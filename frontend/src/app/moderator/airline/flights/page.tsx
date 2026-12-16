@@ -9,9 +9,9 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Modal } from '@/components/ui/Modal';
 import { Pagination } from '@/components/ui/Pagination';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/StateViews';
-import { errorMessage } from '@/lib/itinerary-format';
+import { airlineErrorMessage } from '@/lib/airline-moderator-errors';
 import { useAction } from '@/lib/use-action';
-import { cancelFlight, formatAirportTime, listAirlineFlights, listAirports } from '@/lib/airline-moderator-api';
+import { cancelFlight, formatAirportTime, getAirline, listAirlineFlights, listAirports } from '@/lib/airline-moderator-api';
 import type { Airport, FlightStatus, ModeratorFlight } from '@/lib/airline-moderator-api';
 import type { Paginated } from '@/lib/api';
 
@@ -38,19 +38,21 @@ export default function AirlineFlightsPage() {
     const [reloadKey, setReloadKey] = useState(0);
     const [editor, setEditor] = useState<Editor>(null);
     const [toCancel, setToCancel] = useState<ModeratorFlight | null>(null);
+    const [airlineActive, setAirlineActive] = useState(true);
 
     useEffect(() => {
         let active = true;
         // Flights and the (small) airport list are loaded together, so every row can show codes and local times.
-        Promise.all([listAirlineFlights(airlineId, { page, limit: PAGE_SIZE }), listAirports()])
-            .then(([flights, airportPage]) => {
+        Promise.all([listAirlineFlights(airlineId, { page, limit: PAGE_SIZE }), listAirports(), getAirline(airlineId)])
+            .then(([flights, airportPage, airline]) => {
                 if (!active) return;
                 setResult(flights);
                 setAirports(new Map(airportPage.data.map((a) => [a._id, a])));
                 setError(null);
+                setAirlineActive(airline.isActive);
             })
             .catch((err) => {
-                if (active) setError(errorMessage(err));
+                if (active) setError(airlineErrorMessage(err));
             })
             .finally(() => {
                 if (active) setLoading(false);
@@ -118,12 +120,22 @@ export default function AirlineFlightsPage() {
                         {result.meta.total} {result.meta.total === 1 ? 'flight' : 'flights'}, by departure time. Times are local at each airport.
                     </p>
                 </div>
-                <Button onClick={() => setEditor('new')}>+ Create flight</Button>
+                {airlineActive && <Button onClick={() => setEditor('new')}>+ Create flight</Button>}
             </div>
 
+            {!airlineActive && (
+                <p role="status" className="rounded-card border border-yellow-200 bg-yellow-50 p-3 text-sm text-yellow-800">
+                    An administrator has deactivated your airline. Travellers cannot find these flights, and new flights cannot be
+                    created until it is reactivated. You can still view flights, cabins and bookings.
+                </p>
+            )}
+
             {result.data.length === 0 ? (
-                <EmptyState title="No flights yet" message="Create your first flight so travellers can find and book it.">
-                    <Button onClick={() => setEditor('new')}>Create your first flight</Button>
+                <EmptyState
+                    title="No flights yet"
+                    message={airlineActive ? 'Create your first flight so travellers can find and book it.' : 'Flights can be created once your airline is reactivated.'}
+                >
+                    {airlineActive && <Button onClick={() => setEditor('new')}>Create your first flight</Button>}
                 </EmptyState>
             ) : (
                 <>

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Pagination } from '@/components/ui/Pagination';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/StateViews';
-import { errorMessage } from '@/lib/itinerary-format';
+import { airlineErrorMessage } from '@/lib/airline-moderator-errors';
 import { CABIN_CLASSES, listFlightBookings, passengerExportUrl } from '@/lib/airline-moderator-api';
 import type { FlightBookingView } from '@/lib/airline-moderator-api';
 import type { Paginated } from '@/lib/api';
@@ -27,7 +27,7 @@ export function FlightBookings({ flightId, flightNumber }: { flightId: string; f
         setError(null);
       })
       .catch((err) => {
-        if (active) setError(errorMessage(err));
+        if (active) setError(airlineErrorMessage(err));
       })
       .finally(() => {
         if (active) setLoading(false);

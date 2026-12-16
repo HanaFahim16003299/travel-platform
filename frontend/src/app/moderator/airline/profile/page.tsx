@@ -7,7 +7,7 @@ import { AirlineLogo } from '@/components/moderator/AirlineLogo';
 import { BaggagePolicyForm } from '@/components/moderator/BaggagePolicyForm';
 import { CancellationPolicyForm } from '@/components/moderator/CancellationPolicyForm';
 import { ErrorState, LoadingState } from '@/components/ui/StateViews';
-import { errorMessage } from '@/lib/itinerary-format';
+import { airlineErrorMessage } from '@/lib/airline-moderator-errors';
 import { getAirline } from '@/lib/airline-moderator-api';
 import type { ModeratorAirline } from '@/lib/airline-moderator-api';
 
@@ -27,7 +27,7 @@ export default function AirlineProfilePage() {
         if (active) setAirline(found);
       })
       .catch((err) => {
-        if (active) setError(errorMessage(err));
+        if (active) setError(airlineErrorMessage(err));
       })
       .finally(() => {
         if (active) setLoading(false);

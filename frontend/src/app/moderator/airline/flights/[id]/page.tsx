@@ -10,7 +10,8 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { ErrorState, LoadingState } from '@/components/ui/StateViews';
 import { PLATFORM_CURRENCY } from '@/lib/hotel-bookings';
-import { errorMessage, formatMoney } from '@/lib/itinerary-format';
+import { formatMoney } from '@/lib/itinerary-format';
+import { airlineErrorMessage } from '@/lib/airline-moderator-errors';
 import { CABIN_CLASSES, formatAirportTime, getFlightDetails, listAirports, soldSeats } from '@/lib/airline-moderator-api';
 import type { Airport, FlightCabin, FlightDetails } from '@/lib/airline-moderator-api';
 
@@ -40,7 +41,7 @@ export default function FlightDetailsPage() {
         setError(null);
       })
       .catch((err) => {
-        if (active) setError(errorMessage(err));
+        if (active) setError(airlineErrorMessage(err));
       })
       .finally(() => {
         if (active) setLoading(false);
