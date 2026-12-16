@@ -1,5 +1,5 @@
 'use client';
-// Task 75 (HTL-22): the reservations made at the moderator's hotel. Hana Tarek
+// Tasks 75 + 77 (HTL-22): the reservations made at the moderator's hotel. Hana Tarek
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { BookingStatusBadge } from '@/components/hotels/BookingStatusBadge';
@@ -15,6 +15,16 @@ import type { Paginated } from '@/lib/api';
 const PAGE_SIZE = 10;
 
 const guestName = (r: Reservation) => (r.userId ? `${r.userId.firstName} ${r.userId.lastName}` : 'Guest account removed');
+const roomNames = (r: Reservation) => r.rooms.map((room) => room.roomName).join(', ');
+const nightsText = (r: Reservation) => `${r.nights} ${r.nights === 1 ? 'night' : 'nights'}`;
+
+function Reference({ reservation }: { reservation: Reservation }) {
+  return reservation.bookingReference ? (
+    <span className="font-mono text-xs">{reservation.bookingReference}</span>
+  ) : (
+    <span className="text-xs text-muted-500">Not paid yet</span>
+  );
+}
 
 export default function HotelReservationsPage() {
   const { user } = useAuth();
@@ -97,7 +107,44 @@ export default function HotelReservationsPage() {
           <p className="text-sm text-muted-500">
             {result.meta.total} {result.meta.total === 1 ? 'reservation' : 'reservations'}
           </p>
-          <div className="overflow-x-auto rounded-card border border-gray-200 bg-white">
+
+          {/* Phones: one card per reservation */}
+          <ul className="space-y-3 md:hidden">
+            {result.data.map((r) => (
+              <li key={r._id} className="rounded-card border border-gray-200 bg-white p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-semibold text-gray-900">{guestName(r)}</p>
+                    <Reference reservation={r} />
+                  </div>
+                  <BookingStatusBadge status={r.status} />
+                </div>
+                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                  <div className="col-span-2">
+                    <dt className="text-muted-500">Stay</dt>
+                    <dd>
+                      {stayDates(r)} ({nightsText(r)})
+                    </dd>
+                  </div>
+                  <div className="col-span-2">
+                    <dt className="text-muted-500">Rooms</dt>
+                    <dd>{roomNames(r)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-500">Guests</dt>
+                    <dd>{r.guests}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-500">Total</dt>
+                    <dd className="font-medium">{formatMoney(r.totalPrice, PLATFORM_CURRENCY)}</dd>
+                  </div>
+                </dl>
+              </li>
+            ))}
+          </ul>
+
+          {/* Tablets and computers: a table */}
+          <div className="hidden overflow-x-auto rounded-card border border-gray-200 bg-white md:block">
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead className="border-b border-gray-200 bg-gray-50 text-gray-700">
                 <tr>
@@ -113,17 +160,15 @@ export default function HotelReservationsPage() {
               <tbody className="divide-y divide-gray-100">
                 {result.data.map((r) => (
                   <tr key={r._id}>
-                    <td className="px-4 py-3 font-mono text-xs">
-                      {r.bookingReference ?? <span className="text-muted-500">Not paid yet</span>}
+                    <td className="px-4 py-3">
+                      <Reference reservation={r} />
                     </td>
                     <td className="px-4 py-3">{guestName(r)}</td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       {stayDates(r)}
-                      <span className="block text-xs text-muted-500">
-                        {r.nights} {r.nights === 1 ? 'night' : 'nights'}
-                      </span>
+                      <span className="block text-xs text-muted-500">{nightsText(r)}</span>
                     </td>
-                    <td className="px-4 py-3">{r.rooms.map((room) => room.roomName).join(', ')}</td>
+                    <td className="px-4 py-3">{roomNames(r)}</td>
                     <td className="px-4 py-3">{r.guests}</td>
                     <td className="px-4 py-3 whitespace-nowrap">{formatMoney(r.totalPrice, PLATFORM_CURRENCY)}</td>
                     <td className="px-4 py-3">
@@ -134,6 +179,7 @@ export default function HotelReservationsPage() {
               </tbody>
             </table>
           </div>
+
           <Pagination
             page={result.meta.page}
             totalPages={result.meta.totalPages}
