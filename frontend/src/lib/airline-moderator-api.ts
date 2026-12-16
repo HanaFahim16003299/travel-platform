@@ -178,3 +178,24 @@ export function formatAirportTime(utcIso: string, timeZone: string): string {
     hourCycle: 'h23',
   });
 }
+// ---------- Cabins (Task 83) ----------
+
+/** GET /flights/:id fills in the airline, so airlineId is an object here. */
+export type FlightDetails = Omit<ModeratorFlight, 'airlineId'> & {
+  airlineId: { _id: string; name: string; code: string } | string;
+};
+
+export function getFlightDetails(flightId: string) {
+  return api<FlightDetails>(`/flights/${id(flightId)}`);
+}
+
+export function addCabin(flightId: string, input: CabinInput) {
+  return api<ModeratorFlight>(`/flights/${id(flightId)}/cabins`, { method: 'POST', json: input });
+}
+
+export function updateCabin(flightId: string, cabinId: string, input: Partial<CabinInput>) {
+  return api<ModeratorFlight>(`/flights/${id(flightId)}/cabins/${id(cabinId)}`, { method: 'PATCH', json: input });
+}
+
+/** Seats already sold in a cabin: the capacity can never go below this. */
+export const soldSeats = (cabin: FlightCabin) => cabin.capacity - cabin.availableSeats;
