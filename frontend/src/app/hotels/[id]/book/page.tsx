@@ -2,6 +2,8 @@
 import type { Metadata } from 'next';
 import { HotelBookingForm } from '@/components/hotels/HotelBookingForm';
 import { serverApi } from '@/lib/server-api';
+import { hotelBookingHref, validStay } from '@/lib/hotel-search';
+import { firstValue } from '@/lib/search-params';
 import type { HotelSummary } from '@/types/hotel-booking';
 
 export const metadata: Metadata = {
@@ -11,9 +13,14 @@ export const metadata: Metadata = {
 
 // Dynamic SSR. It reads the hotel API itself, so it does not wait for the hotel details page (HT1).
 // serverApi sends a guest to /login first, and an unknown hotel to the 404 page.
-export default async function BookHotelPage({ params }: PageProps<'/hotels/[id]/book'>) {
+export default async function BookHotelPage({ params, searchParams }: PageProps<'/hotels/[id]/book'>) {
   const { id } = await params;
-  const returnTo = `/hotels/${id}/book`;
+  // HT1 integration: validate URL dates before prefilling the HT2 form.
+  const query = await searchParams;
+  const start = firstValue(query.startDate);
+  const end = firstValue(query.endDate);
+  const ready = validStay(start, end);
+  const returnTo = hotelBookingHref(id, start, end);
   await serverApi('/auth/me', returnTo);
   const hotel = await serverApi<HotelSummary>(`/hotels/${encodeURIComponent(id)}`, returnTo);
 
@@ -23,7 +30,12 @@ export default async function BookHotelPage({ params }: PageProps<'/hotels/[id]/
         <h1 className="text-3xl font-bold">Book {hotel.name}</h1>
         <p className="text-muted-500">{hotel.address}</p>
       </header>
-      <HotelBookingForm hotel={hotel} />
+      <HotelBookingForm
+        key={returnTo}
+        hotel={hotel}
+        initialCheckIn={ready ? start : ''}
+        initialCheckOut={ready ? end : ''}
+      />
     </div>
   );
 }
