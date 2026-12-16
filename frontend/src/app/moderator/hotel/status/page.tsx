@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Pagination } from '@/components/ui/Pagination';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/StateViews';
-import { errorMessage } from '@/lib/itinerary-format';
+import { moderatorErrorMessage } from '@/lib/moderator-errors';
 import { getRoomStatus } from '@/lib/hotel-moderator-api';
 import type { NightStatus, RoomStatusRow } from '@/lib/hotel-moderator-api';
 import type { Paginated } from '@/lib/api';
@@ -55,7 +55,7 @@ export default function RoomStatusPage() {
         setError(null);
       })
       .catch((err) => {
-        if (active) setError(errorMessage(err));
+        if (active) setError(moderatorErrorMessage(err));
       })
       .finally(() => {
         if (active) setLoading(false);

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { ErrorState, LoadingState } from '@/components/ui/StateViews';
-import { errorMessage } from '@/lib/itinerary-format';
+import { moderatorErrorMessage } from '@/lib/moderator-errors';
 import { getHotel } from '@/lib/hotel-moderator-api';
 import { HotelDetailsForm } from '@/components/moderator/HotelDetailsForm';
 import type { ModeratorHotel } from '@/lib/hotel-moderator-api';
@@ -25,7 +25,7 @@ export default function HotelProfilePage() {
         if (active) setHotel(found);
       })
       .catch((err) => {
-        if (active) setError(errorMessage(err));
+        if (active) setError(moderatorErrorMessage(err));
       })
       .finally(() => {
         if (active) setLoading(false);

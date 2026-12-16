@@ -9,7 +9,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Modal } from '@/components/ui/Modal';
 import { Pagination } from '@/components/ui/Pagination';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/StateViews';
-import { errorMessage } from '@/lib/itinerary-format';
+import { moderatorErrorMessage } from '@/lib/moderator-errors';
 import { useAction } from '@/lib/use-action';
 import { deleteRoom, listRooms, updateRoom } from '@/lib/hotel-moderator-api';
 import type { Room } from '@/lib/hotel-moderator-api';
@@ -50,7 +50,7 @@ export default function HotelRoomsPage() {
                 setError(null);
             })
             .catch((err) => {
-                if (active) setError(errorMessage(err));
+                if (active) setError(moderatorErrorMessage(err));
             })
             .finally(() => {
                 if (active) setLoading(false);

@@ -6,7 +6,8 @@ import { BookingStatusBadge } from '@/components/hotels/BookingStatusBadge';
 import { Pagination } from '@/components/ui/Pagination';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/StateViews';
 import { PLATFORM_CURRENCY, stayDates } from '@/lib/hotel-bookings';
-import { errorMessage, formatMoney } from '@/lib/itinerary-format';
+import { formatMoney } from '@/lib/itinerary-format';
+import { moderatorErrorMessage } from '@/lib/moderator-errors';
 import { RESERVATION_STATUSES, listReservations } from '@/lib/hotel-moderator-api';
 import type { Reservation, ReservationStatus } from '@/lib/hotel-moderator-api';
 import type { Paginated } from '@/lib/api';
@@ -35,7 +36,7 @@ export default function HotelReservationsPage() {
         setError(null);
       })
       .catch((err) => {
-        if (active) setError(errorMessage(err));
+        if (active) setError(moderatorErrorMessage(err));
       })
       .finally(() => {
         if (active) setLoading(false);
