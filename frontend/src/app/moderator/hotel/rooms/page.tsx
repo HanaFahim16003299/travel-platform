@@ -1,5 +1,5 @@
 'use client';
-// Task 73 (HTL-03, HTL-05, HTL-06): list, add, edit and delete rooms. Hana Tarek
+// Tasks 73, 74, 77, 78 (HTL-03, HTL-05, HTL-06): list, add, edit, delete, deactivate rooms. Hana Tarek
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { RoomForm } from '@/components/moderator/RoomForm';
@@ -35,7 +35,6 @@ export default function HotelRoomsPage() {
     const [datesFor, setDatesFor] = useState<Room | null>(null);
     const [toDeactivate, setToDeactivate] = useState<Room | null>(null);
 
-
     useEffect(() => {
         let active = true;
         listRooms(hotelId, { page, limit: PAGE_SIZE })
@@ -67,6 +66,7 @@ export default function HotelRoomsPage() {
         setError(null);
         reload();
     }
+
     async function setRoomActive(room: Room, isActive: boolean) {
         const ok = await run(() => updateRoom(hotelId, room._id, { isActive }), {
             success: isActive ? `${room.name} is active again.` : `${room.name} was deactivated.`,
@@ -82,6 +82,47 @@ export default function HotelRoomsPage() {
         setToDelete(null);
         if (ok) reload();
     }
+
+    // The same buttons are used in the phone cards and in the desktop table.
+    function roomActions(room: Room) {
+        return (
+            <>
+                <Button size="small" variant="secondary" onClick={() => setDatesFor(room)} aria-label={`Manage dates of ${room.name}`}>
+                    Dates
+                </Button>
+                {room.isActive ? (
+                    <Button size="small" variant="ghost" onClick={() => setToDeactivate(room)} aria-label={`Deactivate ${room.name}`}>
+                        Deactivate
+                    </Button>
+                ) : (
+                    <Button
+                        size="small"
+                        variant="ghost"
+                        onClick={() => void setRoomActive(room, true)}
+                        disabled={pending}
+                        aria-label={`Reactivate ${room.name}`}
+                    >
+                        Reactivate
+                    </Button>
+                )}
+                <Button size="small" variant="secondary" onClick={() => setEditor(room)} aria-label={`Edit ${room.name}`}>
+                    Edit
+                </Button>
+                <Button size="small" variant="ghost" onClick={() => setToDelete(room)} aria-label={`Delete ${room.name}`}>
+                    Delete
+                </Button>
+            </>
+        );
+    }
+
+    const statusBadge = (room: Room) => (
+        <span
+            className={`rounded-full px-2 py-0.5 text-xs font-medium ${room.isActive ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'
+                }`}
+        >
+            {room.isActive ? 'Active' : 'Inactive'}
+        </span>
+    );
 
     if (loading) return <LoadingState label="Loading rooms..." variant="skeleton" />;
     if (error || !result) return <ErrorState title="Could not load rooms" message={error ?? undefined} onRetry={retry} />;
@@ -103,72 +144,65 @@ export default function HotelRoomsPage() {
                     <Button onClick={() => setEditor('new')}>Add your first room</Button>
                 </EmptyState>
             ) : (
-                <div className="overflow-x-auto rounded-card border border-gray-200 bg-white">
-                    <table className="w-full min-w-[640px] text-left text-sm">
-                        <thead className="border-b border-gray-200 bg-gray-50 text-gray-700">
-                            <tr>
-                                <th scope="col" className="px-4 py-3 font-semibold">Name</th>
-                                <th scope="col" className="px-4 py-3 font-semibold">Type</th>
-                                <th scope="col" className="px-4 py-3 font-semibold">Beds</th>
-                                <th scope="col" className="px-4 py-3 font-semibold">Guests</th>
-                                <th scope="col" className="px-4 py-3 font-semibold">Price / night</th>
-                                <th scope="col" className="px-4 py-3 font-semibold">Status</th>
-                                <th scope="col" className="px-4 py-3 font-semibold">
-                                    <span className="sr-only">Actions</span>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-100">
-                            {result.data.map((room) => (
-                                <tr key={room._id}>
-                                    <td className="px-4 py-3 font-medium text-gray-900">{room.name}</td>
-                                    <td className="px-4 py-3 capitalize">{room.type}</td>
-                                    <td className="px-4 py-3">{room.beds}</td>
-                                    <td className="px-4 py-3">
-                                        {room.maxAdults} adults{room.maxChildren > 0 ? `, ${room.maxChildren} children` : ''}
-                                    </td>
-                                    <td className="px-4 py-3">{room.pricePerNight.toFixed(2)}</td>
-                                    <td className="px-4 py-3">
-                                        <span
-                                            className={`rounded-full px-2 py-0.5 text-xs font-medium ${room.isActive ? 'bg-primary-50 text-primary-700' : 'bg-gray-100 text-gray-600'
-                                                }`}
-                                        >
-                                            {room.isActive ? 'Active' : 'Inactive'}
-                                        </span>
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <div className="flex justify-end gap-2">
-                                            <Button size="small" variant="secondary" onClick={() => setDatesFor(room)} aria-label={`Manage dates of ${room.name}`}>
-                                                Dates
-                                            </Button>
-                                            {room.isActive ? (
-                                                <Button size="small" variant="ghost" onClick={() => setToDeactivate(room)} aria-label={`Deactivate ${room.name}`}>
-                                                    Deactivate
-                                                </Button>
-                                            ) : (
-                                                <Button
-                                                    size="small"
-                                                    variant="ghost"
-                                                    onClick={() => void setRoomActive(room, true)}
-                                                    disabled={pending}
-                                                    aria-label={`Reactivate ${room.name}`}
-                                                >
-                                                    Reactivate
-                                                </Button>
-                                            )}
-                                            <Button size="small" variant="secondary" onClick={() => setEditor(room)} aria-label={`Edit ${room.name}`}>
-                                                Edit
-                                            </Button>
-                                            <Button size="small" variant="ghost" onClick={() => setToDelete(room)} aria-label={`Delete ${room.name}`}>
-                                                Delete
-                                            </Button>
-                                        </div>
-                                    </td>
+                <>
+                    {/* Phones: one card per room */}
+                    <ul className="space-y-3 md:hidden">
+                        {result.data.map((room) => (
+                            <li key={room._id} className="rounded-card border border-gray-200 bg-white p-4">
+                                <div className="flex items-start justify-between gap-2">
+                                    <div>
+                                        <p className="font-semibold text-gray-900">{room.name}</p>
+                                        <p className="text-sm text-muted-500">
+                                            <span className="capitalize">{room.type}</span> · {room.beds} {room.beds === 1 ? 'bed' : 'beds'} ·{' '}
+                                            {room.maxAdults} {room.maxAdults === 1 ? 'adult' : 'adults'}
+                                            {room.maxChildren > 0 ? `, ${room.maxChildren} ${room.maxChildren === 1 ? 'child' : 'children'}` : ''}
+                                        </p>
+                                    </div>
+                                    {statusBadge(room)}
+                                </div>
+                                <p className="mt-2 text-sm font-medium text-gray-900">{room.pricePerNight.toFixed(2)} / night</p>
+                                <div className="mt-3 flex flex-wrap gap-2">{roomActions(room)}</div>
+                            </li>
+                        ))}
+                    </ul>
+
+                    {/* Tablets and computers: a table */}
+                    <div className="hidden overflow-x-auto rounded-card border border-gray-200 bg-white md:block">
+                        <table className="w-full min-w-[640px] text-left text-sm">
+                            <thead className="border-b border-gray-200 bg-gray-50 text-gray-700">
+                                <tr>
+                                    <th scope="col" className="px-4 py-3 font-semibold">Name</th>
+                                    <th scope="col" className="px-4 py-3 font-semibold">Type</th>
+                                    <th scope="col" className="px-4 py-3 font-semibold">Beds</th>
+                                    <th scope="col" className="px-4 py-3 font-semibold">Guests</th>
+                                    <th scope="col" className="px-4 py-3 font-semibold">Price / night</th>
+                                    <th scope="col" className="px-4 py-3 font-semibold">Status</th>
+                                    <th scope="col" className="px-4 py-3 font-semibold">
+                                        <span className="sr-only">Actions</span>
+                                    </th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                            </thead>
+                            <tbody className="divide-y divide-gray-100">
+                                {result.data.map((room) => (
+                                    <tr key={room._id}>
+                                        <td className="px-4 py-3 font-medium text-gray-900">{room.name}</td>
+                                        <td className="px-4 py-3 capitalize">{room.type}</td>
+                                        <td className="px-4 py-3">{room.beds}</td>
+                                        <td className="px-4 py-3">
+                                            {room.maxAdults} {room.maxAdults === 1 ? 'adult' : 'adults'}
+                                            {room.maxChildren > 0 ? `, ${room.maxChildren} ${room.maxChildren === 1 ? 'child' : 'children'}` : ''}
+                                        </td>
+                                        <td className="px-4 py-3">{room.pricePerNight.toFixed(2)}</td>
+                                        <td className="px-4 py-3">{statusBadge(room)}</td>
+                                        <td className="px-4 py-3">
+                                            <div className="flex justify-end gap-2">{roomActions(room)}</div>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </>
             )}
 
             <Pagination
@@ -176,7 +210,10 @@ export default function HotelRoomsPage() {
                 totalPages={result.meta.totalPages}
                 total={result.meta.total}
                 limit={PAGE_SIZE}
-                onPageChange={setPage}
+                onPageChange={(next) => {
+                    setLoading(true);
+                    setPage(next);
+                }}
             />
 
             <Modal open={editor !== null} title={editor === 'new' ? 'Add a room' : 'Edit room'} onClose={() => setEditor(null)} hideCloseButton>
@@ -203,6 +240,7 @@ export default function HotelRoomsPage() {
                 onConfirm={confirmDelete}
                 onCancel={() => setToDelete(null)}
             />
+
             <Modal open={datesFor !== null} title="Manage dates" onClose={() => setDatesFor(null)} hideCloseButton>
                 {datesFor && <RoomDatesForm key={datesFor._id} hotelId={hotelId} room={datesFor} onClose={() => setDatesFor(null)} />}
             </Modal>
