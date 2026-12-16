@@ -80,6 +80,7 @@ export interface HotelBooking {
   refundAmount?: number;
   refundPercent?: number;
   refundStatus?: string;
+  refundId?: string;
   createdAt: string;
 }
 

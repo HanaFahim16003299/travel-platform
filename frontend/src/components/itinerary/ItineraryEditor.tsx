@@ -11,6 +11,7 @@ import { CityGroups } from '@/components/itinerary/CityGroups';
 import { DayExtras } from '@/components/itinerary/DayExtras';
 import { DayList } from '@/components/itinerary/DayList';
 import { ItineraryForm } from '@/components/itinerary/ItineraryForm';
+import { TravelSearch } from '@/components/itinerary/TravelSearch';
 import { VisibilityBadge } from '@/components/itinerary/VisibilityBadge';
 import { api } from '@/lib/api';
 import { cityNameMap, formatDateRange } from '@/lib/itinerary-format';
@@ -102,6 +103,8 @@ export function ItineraryEditor({ itinerary, summary, countries, cities, currenc
       <CityGroups groups={itinerary.cityGroups} cityNames={cityNames} summary={summary} />
 
       <BudgetSummaryPanel summary={summary} />
+
+      <TravelSearch itineraryId={itinerary._id} groups={itinerary.cityGroups} cityNames={cityNames} />
 
       <DayList
         itineraryId={itinerary._id}
