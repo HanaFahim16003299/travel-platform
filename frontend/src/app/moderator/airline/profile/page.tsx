@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { AirlineDetailsForm } from '@/components/moderator/AirlineDetailsForm';
+import { AirlineLogo } from '@/components/moderator/AirlineLogo';
 import { BaggagePolicyForm } from '@/components/moderator/BaggagePolicyForm';
 import { CancellationPolicyForm } from '@/components/moderator/CancellationPolicyForm';
 import { ErrorState, LoadingState } from '@/components/ui/StateViews';
@@ -61,6 +62,7 @@ export default function AirlineProfilePage() {
         )}
       </div>
       <AirlineDetailsForm airline={airline} onSaved={setAirline} />
+      <AirlineLogo airline={airline} onSaved={setAirline} />
       <BaggagePolicyForm airline={airline} onSaved={setAirline} />
       <CancellationPolicyForm airline={airline} onSaved={setAirline} />
     </section>

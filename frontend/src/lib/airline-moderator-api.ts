@@ -54,3 +54,6 @@ export function updateBaggagePolicy(airlineId: string, input: Partial<BaggagePol
 export function updateCancellationPolicy(airlineId: string, input: Partial<CancellationPolicy>) {
   return api<ModeratorAirline>(`/airlines/${id(airlineId)}/cancellation-policy`, { method: 'PUT', json: input });
 }
+export function deleteAirlineLogo(airlineId: string) {
+  return api<ModeratorAirline>(`/airlines/${id(airlineId)}/logo`, { method: 'DELETE' });
+}
