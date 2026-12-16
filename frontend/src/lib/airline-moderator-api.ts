@@ -57,3 +57,124 @@ export function updateCancellationPolicy(airlineId: string, input: Partial<Cance
 export function deleteAirlineLogo(airlineId: string) {
   return api<ModeratorAirline>(`/airlines/${id(airlineId)}/logo`, { method: 'DELETE' });
 }
+// ---------- Flights (Task 82) ----------
+import type { Paginated } from '@/lib/api';
+
+export type FlightStatus = 'scheduled' | 'cancelled' | 'departed';
+export type CabinClass = 'economy' | 'premium_economy' | 'business' | 'first';
+export const CABIN_CLASSES: { value: CabinClass; label: string }[] = [
+  { value: 'economy', label: 'Economy' },
+  { value: 'premium_economy', label: 'Premium economy' },
+  { value: 'business', label: 'Business' },
+  { value: 'first', label: 'First' },
+];
+
+export interface FlightCabin {
+  _id: string;
+  cabinClass: CabinClass;
+  capacity: number;
+  availableSeats: number;
+  price: number;
+  currency: string;
+  freeCheckedBags?: number;
+  checkedBagWeightKg?: number;
+}
+
+export interface ModeratorFlight {
+  _id: string;
+  airlineId: string;
+  flightNumber: string;
+  departureAirportId: string;
+  arrivalAirportId: string;
+  departureTime: string; // UTC, ISO text
+  arrivalTime: string; // UTC, ISO text
+  status: FlightStatus;
+  cabins: FlightCabin[];
+}
+
+export interface CabinInput {
+  cabinClass: CabinClass;
+  capacity: number;
+  price: number;
+  freeCheckedBags: number;
+  checkedBagWeightKg: number;
+}
+
+export interface FlightInput {
+  airlineId: string;
+  flightNumber: string;
+  departureAirportId: string;
+  arrivalAirportId: string;
+  /** Local time of the departure airport, "YYYY-MM-DDTHH:mm" (no offset). */
+  departureTime: string;
+  /** Local time of the arrival airport, "YYYY-MM-DDTHH:mm" (no offset). */
+  arrivalTime: string;
+  cabins: CabinInput[];
+}
+
+export interface Airport {
+  _id: string;
+  iataCode: string;
+  name: string;
+  cityName: string;
+  timeZone: string;
+}
+
+export function listAirlineFlights(airlineId: string, params: { page?: number; limit?: number } = {}) {
+  const query = new URLSearchParams();
+  if (params.page) query.set('page', String(params.page));
+  if (params.limit) query.set('limit', String(params.limit));
+  const qs = query.toString();
+  return api<Paginated<ModeratorFlight>>(`/airlines/${id(airlineId)}/flights${qs ? `?${qs}` : ''}`);
+}
+
+export function createFlight(input: FlightInput) {
+  return api<ModeratorFlight>('/flights', { method: 'POST', json: input });
+}
+
+export function updateFlight(flightId: string, input: Partial<Omit<FlightInput, 'cabins' | 'airlineId'>>) {
+  return api<ModeratorFlight>(`/flights/${id(flightId)}`, { method: 'PATCH', json: input });
+}
+
+export function cancelFlight(flightId: string) {
+  return api<ModeratorFlight>(`/flights/${id(flightId)}/cancel`, { method: 'POST' });
+}
+
+/** The reference list is small (the course's official airports), so it is loaded once, whole. */
+export function listAirports() {
+  return api<Paginated<Airport>>('/airports?limit=100');
+}
+
+// ---------- Airport-local time helpers (FLT-03) ----------
+
+function partsIn(utcIso: string, timeZone: string) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(utcIso));
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return { year: get('year'), month: get('month'), day: get('day'), hour: get('hour'), minute: get('minute') };
+}
+
+/** UTC time → the value for <input type="datetime-local">, in the airport's own time. */
+export function toAirportInput(utcIso: string, timeZone: string): string {
+  const p = partsIn(utcIso, timeZone);
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+/** UTC time → "15 Jan, 10:30" in the airport's own time. */
+export function formatAirportTime(utcIso: string, timeZone: string): string {
+  return new Date(utcIso).toLocaleString('en-GB', {
+    timeZone,
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+}
