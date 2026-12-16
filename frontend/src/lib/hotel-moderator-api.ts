@@ -147,3 +147,40 @@ export function getRoomStatus(
   if (params.limit) query.set('limit', String(params.limit));
   return api<Paginated<RoomStatusRow>>(`/hotels/${id(hotelId)}/availability?${query.toString()}`);
 }
+export const RESERVATION_STATUSES = ['Pending Payment', 'Confirmed', 'Completed', 'Cancelled', 'Expired'] as const;
+export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
+
+export interface ReservationRoom {
+  roomId: string;
+  roomName: string;
+  pricePerNight: number;
+  adults: number;
+  childrenAges: number[];
+}
+
+export interface Reservation {
+  _id: string;
+  bookingReference?: string;
+  userId: { _id: string; firstName: string; lastName: string } | null;
+  rooms: ReservationRoom[];
+  checkIn: string;
+  checkOut: string;
+  nights: number;
+  guests: number;
+  totalPrice: number;
+  status: ReservationStatus;
+  confirmedAt?: string | null;
+  createdAt: string;
+}
+
+export function listReservations(
+  hotelId: string,
+  params: { status?: ReservationStatus; page?: number; limit?: number } = {},
+) {
+  const query = new URLSearchParams();
+  if (params.status) query.set('status', params.status);
+  if (params.page) query.set('page', String(params.page));
+  if (params.limit) query.set('limit', String(params.limit));
+  const qs = query.toString();
+  return api<Paginated<Reservation>>(`/hotels/${id(hotelId)}/reservations${qs ? `?${qs}` : ''}`);
+}
