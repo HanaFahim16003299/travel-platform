@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { formatMoney } from '@/lib/itinerary-format';
-import { panel, field, button } from './shared';
+import { panel, field, button, MAX_PASSENGERS, type PassengerType } from './shared';
 export type Flight = {
   _id: string;
   flightNumber: string;
@@ -14,11 +14,14 @@ export type Flight = {
 export default function Passengers({
   flights,
   selected,
+  initialTypes = ['ADULT'],
 }: {
   flights: Flight[];
   selected: (string | undefined)[];
+  // One entry per passenger, from the search link (adults, children, infants).
+  initialTypes?: PassengerType[];
 }) {
-  const [count, setCount] = useState(1);
+  const [count, setCount] = useState(initialTypes.length);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const router = useRouter();
@@ -82,7 +85,7 @@ export default function Passengers({
       <label className="block">
         Passengers
         <select className={field} value={count} onChange={(e) => setCount(Number(e.target.value))}>
-          {Array.from({ length: 9 }, (_, i) => (
+          {Array.from({ length: MAX_PASSENGERS }, (_, i) => (
             <option key={i}>{i + 1}</option>
           ))}
         </select>
@@ -109,7 +112,7 @@ export default function Passengers({
             </label>
             <label>
               Age at departure
-              <select className={field} name={'type' + i}>
+              <select className={field} name={'type' + i} defaultValue={initialTypes[i] ?? 'ADULT'}>
                 <option value="ADULT">Adult (12+)</option>
                 <option value="CHILD">Child (2–11)</option>
                 <option value="INFANT">Infant (under 2)</option>

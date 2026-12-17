@@ -668,3 +668,19 @@ Other FLT requirement ids should be confirmed by the student against the project
 How the output was used:
 TODO (student fills in after testing)
 ================================================
+================================================
+feature/FL1-AD2-round-trip-direct-hide
+================================================
+Date: 2026-12-17
+Student: Mohamed Hesham
+Tool: Claude (Claude Code)
+Related Requirement: FLT-11, FLT-19, GEN-10
+Prompt:
+Context: Travel Planning and Booking Platform, Milestone 2 frontend. Elhamy's FL1 and AD2 packages were merged but two mandatory gaps were left: a round trip picked in flight search could not be booked as one booking (no returnFlightId / returnCabinId in any link), and admins could not hide content directly (PATCH /api/admin/content/:type/:id/hide was unused).
+Role: Act as a Next.js and TypeScript developer and tester who follows the repo's patterns (UI kit, api helper, Tailwind v4, Server Components for public pages).
+Ask: Finish both gaps, then test the whole web app end to end against a real backend and a test database.
+Format: Small focused changes, a summary of the diff, and exact manual test steps.
+Thresholds: No backend changes; no new dependencies; reuse ConfirmDialog, useAction and useAuth; no commit or push until I review.
+Done when: tsc, lint and build pass, 507 backend tests pass, and a round trip and a direct hide work in the browser.
+How the output was used:
+Accepted: Choose outbound / Choose return on round-trip results with a sticky "Your round trip" summary that links to the booking page with both flights, matching cabins and the passenger counts; the booking page now pre-fills the passenger forms from those counts; one AdminHideButton used on posts, comments, hotel reviews, public itineraries and the admin report viewer. Testing found that flight search crashed whenever it had results (a function was passed to the client Pagination component), so FlightResults now uses the server PageLinks. Tested with Playwright on a local backend and MongoDB: booking draft with two segments, guest gets 404 for hidden content, three CONTENT_HIDDEN audit entries.

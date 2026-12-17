@@ -5,9 +5,11 @@
 // This client component asks the session and shows the right buttons:
 //   guest            -> "log in" links
 //   traveller        -> copy + report (the backend lets only travellers copy)
-//   admin/moderator  -> report only
+//   admin            -> report + hide directly (GEN-10)
+//   moderator        -> report only
 //   the author       -> nothing (you cannot copy or report your own itinerary)
 import Link from 'next/link';
+import { AdminHideButton } from '@/components/admin/AdminHideButton';
 import { CloneItineraryButton } from '@/components/itinerary/CloneItineraryButton';
 import { ReportItineraryButton } from '@/components/itinerary/ReportItineraryButton';
 import { useAuth } from '@/components/auth/AuthProvider';
@@ -50,6 +52,7 @@ export function PublicItineraryActions({ itineraryId, startDate, ownerId }: Publ
     <div className="flex flex-wrap items-center gap-2">
       {user.role === 'user' && <CloneItineraryButton itineraryId={itineraryId} startDate={startDate} />}
       <ReportItineraryButton itineraryId={itineraryId} />
+      <AdminHideButton type="itinerary" id={itineraryId} />
     </div>
   );
 }

@@ -2,6 +2,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AdminHideButton } from '@/components/admin/AdminHideButton';
 import { ReportReviewModal } from '@/components/admin/ReportReviewModal';
 import { Button } from '@/components/ui/Button';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/StateViews';
@@ -355,9 +356,17 @@ export default function AdminReportsPage() {
             {viewError}
           </p>
         ) : viewContent ? (
-          <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap break-words rounded-card bg-gray-50 p-3 text-xs text-gray-800">
-            {JSON.stringify(viewContent, null, 2)}
-          </pre>
+          <div className="flex flex-col gap-3">
+            <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap break-words rounded-card bg-gray-50 p-3 text-xs text-gray-800">
+              {JSON.stringify(viewContent, null, 2)}
+            </pre>
+            {/* GEN-10: hide directly, for example after a report was dismissed. */}
+            {viewingReport && viewContent.hidden !== true && (
+              <div className="flex justify-end">
+                <AdminHideButton type={viewingReport.targetType} id={viewingReport.targetId} />
+              </div>
+            )}
+          </div>
         ) : null}
       </Modal>
     </div>

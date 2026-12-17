@@ -2,6 +2,7 @@
 // PostInteractions component: Mohamed Hesham (shell), Joumana Hozayen (BL2: like, comment, report)
 // A Client Component inside the ISR post page: the page stays cached for everyone,
 // and only this part knows who is logged in.
+import { AdminHideButton } from '@/components/admin/AdminHideButton';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { CommentForm } from '@/components/blog/CommentForm';
 import { LikeButton } from '@/components/blog/LikeButton';
@@ -19,6 +20,7 @@ export function PostInteractions({ postId }: PostInteractionsProps) {
       <div className="flex flex-wrap items-center gap-3">
         <LikeButton postId={postId} />
         {user && <ReportButton target="posts" id={postId} label="Report post" />}
+        <AdminHideButton type="post" id={postId} />
       </div>
       {user && <CommentForm postId={postId} />}
     </section>
