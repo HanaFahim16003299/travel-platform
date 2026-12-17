@@ -1,3 +1,4 @@
+import { PLATFORM_CURRENCY } from '../../common/constants/currency.js';
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 // Changed by Mohamed Hesham: ObjectId schema type (MongooseSchema.Types.ObjectId).
 import { HydratedDocument, Types, Schema as MongooseSchema } from 'mongoose';
@@ -11,7 +12,7 @@ class AssignedProvider {
 
 @Schema({ _id: false })
 class Preferences {
-  @Prop({ default: 'USD' }) currency: string; // must be a code from the countries dataset
+  @Prop({ default: PLATFORM_CURRENCY }) currency: string; // must be a code from the countries dataset
   @Prop({ default: 'en' }) language: string;
 }
 

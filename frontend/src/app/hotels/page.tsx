@@ -1,3 +1,4 @@
+import { PLATFORM_CURRENCY } from '@/lib/hotel-bookings';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Input } from '@/components/ui/Input';
@@ -39,8 +40,8 @@ export default async function HotelsPage({ searchParams }: PageProps<'/hotels'>)
       <Input label="Check-out" name="endDate" type="date" required defaultValue={values.endDate}/>
       <Input label="Guests" name="guests" type="number" min={1} required defaultValue={values.guests || '1'}/>
       <Input label="Rooms" name="rooms" type="number" min={1} required defaultValue={values.rooms || '1'}/>
-      <Input label="Minimum nightly price (USD)" name="minPrice" type="number" min={0} step="0.01" defaultValue={values.minPrice}/>
-      <Input label="Maximum nightly price (USD)" name="maxPrice" type="number" min={0} step="0.01" defaultValue={values.maxPrice}/>
+      <Input label={`Minimum nightly price (${PLATFORM_CURRENCY})`} name="minPrice" type="number" min={0} step="0.01" defaultValue={values.minPrice}/>
+      <Input label={`Maximum nightly price (${PLATFORM_CURRENCY})`} name="maxPrice" type="number" min={0} step="0.01" defaultValue={values.maxPrice}/>
       <Input label="Minimum guest rating" name="minRating" type="number" min={1} max={5} step="0.1" defaultValue={values.minRating}/>
       <label className="flex flex-col gap-1 text-sm">Sort by<select name="sort" defaultValue={values.sort || 'price'} className="h-10 rounded-card border border-gray-300"><option value="price">Price</option><option value="rating">Guest rating</option></select></label>
       <label className="flex flex-col gap-1 text-sm">Order<select name="order" defaultValue={values.order || 'asc'} className="h-10 rounded-card border border-gray-300"><option value="asc">Low to high</option><option value="desc">High to low</option></select></label>
@@ -52,7 +53,7 @@ export default async function HotelsPage({ searchParams }: PageProps<'/hotels'>)
     {results && <><p>{results.meta.total} hotels found</p>{results.data.length === 0 && <EmptyState title="No hotels found" message="Try different dates, filters or a different destination."/>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{results.data.map(hotel => <article key={hotel.hotelId} className="overflow-hidden rounded-card border border-gray-200 bg-white">
         {hotel.images?.[0] && <HotelPhoto src={hotel.images[0]} name={hotel.name}/>}
-        <div className="flex flex-col gap-2 p-4"><h2 className="text-xl font-semibold">{hotel.name}</h2><p>{hotel.address}</p><p>{hotel.starRating ? `${hotel.starRating}-star hotel · ` : ''}{hotel.reviewCount ? `${hotel.averageRating.toFixed(1)}/5 (${hotel.reviewCount} reviews)` : 'No reviews yet'}</p><p>{hotel.amenities?.join(' · ')}</p><p>{hotel.freeRooms} available rooms</p><p className="font-bold">From {formatMoney(hotel.minPricePerNight,'USD')} / night</p><Link className="text-primary-600 underline" href={`/hotels/${hotel.hotelId}?${stay}`}>View hotel details</Link></div>
+        <div className="flex flex-col gap-2 p-4"><h2 className="text-xl font-semibold">{hotel.name}</h2><p>{hotel.address}</p><p>{hotel.starRating ? `${hotel.starRating}-star hotel · ` : ''}{hotel.reviewCount ? `${hotel.averageRating.toFixed(1)}/5 (${hotel.reviewCount} reviews)` : 'No reviews yet'}</p><p>{hotel.amenities?.join(' · ')}</p><p>{hotel.freeRooms} available rooms</p><p className="font-bold">From {formatMoney(hotel.minPricePerNight,PLATFORM_CURRENCY)} / night</p><Link className="text-primary-600 underline" href={`/hotels/${hotel.hotelId}?${stay}`}>View hotel details</Link></div>
       </article>)}</div><PageLinks page={page} totalPages={results.meta.totalPages} getHref={href}/></>}
   </main>;
 }

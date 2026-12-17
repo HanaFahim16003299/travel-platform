@@ -1,4 +1,5 @@
 // Flight details page: Mohamed Elhamy (FL1)
+import { PLATFORM_CURRENCY } from '@/lib/hotel-bookings';
 import type { Metadata } from 'next';
 import { CabinTable } from '@/components/flights/CabinTable';
 import { TextLink } from '@/components/ui/TextLink';
@@ -163,7 +164,7 @@ export default async function FlightDetailsPage({
                   {airline.baggagePolicy.extraBagPrice !== undefined && (
                     <div className="flex justify-between gap-4">
                       <dt className="text-muted-500">Extra bag price</dt>
-                      <dd>{airline.baggagePolicy.extraBagPrice} USD</dd>
+                      <dd>{airline.baggagePolicy.extraBagPrice} {PLATFORM_CURRENCY}</dd>
                     </div>
                   )}
                   {airline.baggagePolicy.maxExtraBags !== undefined && (
@@ -187,7 +188,7 @@ export default async function FlightDetailsPage({
                   {airline.cancellationPolicy.cancellationFee !== undefined && (
                     <div className="flex justify-between gap-4">
                       <dt className="text-muted-500">Cancellation fee</dt>
-                      <dd>{airline.cancellationPolicy.cancellationFee} USD</dd>
+                      <dd>{airline.cancellationPolicy.cancellationFee} {PLATFORM_CURRENCY}</dd>
                     </div>
                   )}
                   {airline.cancellationPolicy.cancellationDeadlineHours !== undefined && (

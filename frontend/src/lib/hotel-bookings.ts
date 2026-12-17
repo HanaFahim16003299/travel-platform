@@ -16,7 +16,7 @@ const enc = encodeURIComponent;
 
 export const MAX_REVIEW_LENGTH = 1000;
 // PAY-04: the backend prices every booking in this one currency.
-export const PLATFORM_CURRENCY = 'USD';
+export const PLATFORM_CURRENCY = 'EGP';
 
 export function getHotel(hotelId: string) {
   return api<HotelSummary>(`/hotels/${enc(hotelId)}`, { cache: 'no-store' });

@@ -39,7 +39,7 @@ describe('CreateFlightCabinDto', () => {
 
   // Added by Mohamed Hesham: PAY-04
   it('accepts only the platform currency', async () => {
-    expect(await failing({ ...valid, currency: 'USD' })).toEqual([]);
-    expect(await failing({ ...valid, currency: 'EGP' })).toEqual(['currency']);
+    expect(await failing({ ...valid, currency: 'EGP' })).toEqual([]);
+    expect(await failing({ ...valid, currency: 'USD' })).toEqual(['currency']);
   });
 });
