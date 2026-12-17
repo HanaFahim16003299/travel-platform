@@ -4,6 +4,7 @@
 // The backend does the hard part: it takes the dates and the city from the itinerary itself
 // (hotel stay = one city group; flights = to the city of day 1) and runs the same searches
 // as the Hotels and Flights pages. This component only asks and shows the answer.
+import { PLATFORM_CURRENCY } from '@/lib/hotel-bookings';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
@@ -200,7 +201,7 @@ function HotelsSearch({ itineraryId, groups, cityNames }: TravelSearchProps) {
                       {hotel.reviewCount ? `${hotel.averageRating.toFixed(1)}/5 (${pluralize(hotel.reviewCount, 'review')})` : 'No reviews yet'}
                     </p>
                     <p className="text-sm">{pluralize(hotel.freeRooms, 'room')} available</p>
-                    <p className="font-bold">From {formatMoney(hotel.minPricePerNight, 'USD')} / night</p>
+                    <p className="font-bold">From {formatMoney(hotel.minPricePerNight, PLATFORM_CURRENCY)} / night</p>
                     <Link
                       className="mt-1 text-primary-600 underline"
                       href={`/hotels/${hotel.hotelId}?startDate=${results.group.checkIn}&endDate=${results.group.checkOut}`}

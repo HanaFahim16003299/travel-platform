@@ -1,6 +1,7 @@
 'use client';
 // Edit my profile (ACC-09): Habiba Karim (F3)
 // Sends only the fields that changed, so a slow typist never overwrites something by accident.
+import { PLATFORM_CURRENCY } from '@/lib/hotel-bookings';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
@@ -20,7 +21,7 @@ interface ProfileFormProps {
 
 const MAX_NAME_LENGTH = 50; // the backend allows at most 50 characters
 const PHONE_PATTERN = /^\+?[0-9\s-]{7,20}$/; // same rule as the backend
-const DEFAULT_CURRENCY = 'USD';
+const DEFAULT_CURRENCY = PLATFORM_CURRENCY;
 
 type Field = 'firstName' | 'lastName' | 'phone' | 'currency';
 

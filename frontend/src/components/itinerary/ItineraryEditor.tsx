@@ -1,5 +1,6 @@
 'use client';
 // Itinerary detail: details, visibility, delete, city groups and days: Hana Fahim
+import { PLATFORM_CURRENCY } from '@/lib/hotel-bookings';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
@@ -38,7 +39,7 @@ export function ItineraryEditor({ itinerary, summary, countries, cities, currenc
   const countryNames = countries.filter((country) => itinerary.countryIds.includes(country._id));
   const isPublic = itinerary.visibility === 'public';
   // New amounts start in the traveller's own currency (the one the budget is shown in).
-  const defaultCurrency = summary?.currency ?? currencies[0] ?? 'USD';
+  const defaultCurrency = summary?.currency ?? currencies[0] ?? PLATFORM_CURRENCY;
 
   function setVisibility(visibility: 'public' | 'private') {
     return run(() => api(`/itineraries/${itinerary._id}`, { method: 'PATCH', json: { visibility } }), {

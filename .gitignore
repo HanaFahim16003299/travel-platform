@@ -155,3 +155,6 @@ vite.config.ts.timestamp-*
 # Added by Mohamed Hesham: the rule above is for uploaded images only, not the uploads module's source code
 !backend/src/uploads/*
 .DS_Store
+# Evaluation seed: compiled script and generated upload test files
+backend/dist-seed/
+backend/data/seed/generated/

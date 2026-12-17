@@ -1,4 +1,5 @@
 // Flight result card: Mohamed Elhamy (FL1)
+import { PLATFORM_CURRENCY } from '@/lib/hotel-bookings';
 import Link from 'next/link';
 import { durationLabel } from '@/lib/flights';
 import { formatMoney } from '@/lib/itinerary-format';
@@ -60,7 +61,7 @@ export function FlightCard({
     null,
   );
   const price = flight.lowestPrice ?? lowestCabin?.price;
-  const currency = lowestCabin?.currency ?? 'USD';
+  const currency = lowestCabin?.currency ?? PLATFORM_CURRENCY;
   const airlineName =
     typeof flight.airlineId === 'object' ? flight.airlineId.name : airline?.name;
 
