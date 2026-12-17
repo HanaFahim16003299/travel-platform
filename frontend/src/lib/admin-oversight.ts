@@ -60,6 +60,15 @@ export function getReportedContent(type: ReportTargetType, id: string) {
   );
 }
 
+// GEN-10: an admin hides a post, comment, review or itinerary without a report.
+// The backend also writes the audit log and notifies the author.
+export function hideContent(type: ReportTargetType, id: string) {
+  return api<{ message: string }>(
+    `/admin/content/${encodeURIComponent(type)}/${encodeURIComponent(id)}/hide`,
+    { method: 'PATCH' },
+  );
+}
+
 export function listAuditLogs(params: {
   actorId?: string;
   action?: KnownAdminAuditAction | string;

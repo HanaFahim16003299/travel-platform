@@ -4,6 +4,28 @@ export const button =
 export const field = 'block w-full rounded-card border border-muted-300 p-3 mt-1';
 export const wrap = 'mx-auto max-w-3xl space-y-6 px-4 py-10';
 export const validId = (s: string) => /^[a-f0-9]{24}$/i.test(s);
+
+export type PassengerType = 'ADULT' | 'CHILD' | 'INFANT';
+export const MAX_PASSENGERS = 9;
+
+// FL1 -> FL2: the search sends ?adults=&children=&infants=. Turn them into one type per
+// passenger form (adults first), so the user does not have to enter the party twice.
+// Anything missing or invalid falls back to one adult.
+export function passengerTypesFromQuery(query: {
+  adults?: string;
+  children?: string;
+  infants?: string;
+}): PassengerType[] {
+  const count = (value: string | undefined) =>
+    value && /^\d+$/.test(value) ? Number(value) : 0;
+  const adults = Math.max(count(query.adults), 1);
+  const types: PassengerType[] = [
+    ...Array<PassengerType>(adults).fill('ADULT'),
+    ...Array<PassengerType>(count(query.children)).fill('CHILD'),
+    ...Array<PassengerType>(count(query.infants)).fill('INFANT'),
+  ];
+  return types.length > MAX_PASSENGERS ? ['ADULT'] : types;
+}
 export type FlightBooking = {
   _id: string;
   bookingReference?: string;

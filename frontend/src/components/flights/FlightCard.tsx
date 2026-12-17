@@ -17,7 +17,16 @@ interface FlightCardProps {
   adults: number;
   childCount: number;
   infants: number;
+  // Round trip: a link that picks this flight as the outbound or the return leg.
+  selectHref?: string;
+  selectLabel?: string;
+  selected?: boolean;
 }
+
+const primaryLinkClasses =
+  'inline-flex h-10 items-center justify-center rounded-card bg-primary-600 px-4 font-medium text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600';
+const secondaryLinkClasses =
+  'inline-flex h-10 items-center justify-center rounded-card border border-gray-300 bg-white px-4 font-medium text-gray-700 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600';
 
 function airportDateKey(iso: string, timeZone: string): string {
   const date = new Date(iso);
@@ -42,6 +51,9 @@ export function FlightCard({
   adults,
   childCount,
   infants,
+  selectHref,
+  selectLabel = 'Select',
+  selected = false,
 }: FlightCardProps) {
   const lowestCabin = flight.cabins.reduce<(typeof flight.cabins)[number] | null>(
     (lowest, current) => (!lowest || current.price < lowest.price ? current : lowest),
@@ -65,7 +77,11 @@ export function FlightCard({
   const detailsHref = `/flights/${encodeURIComponent(flight._id)}?${query.toString()}`;
 
   return (
-    <article className="flex flex-col gap-4 rounded-card border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+    <article
+      className={`flex flex-col gap-4 rounded-card border bg-white p-4 shadow-sm sm:p-5 ${
+        selected ? 'border-primary-600 ring-2 ring-primary-600/30' : 'border-gray-200'
+      }`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-semibold text-gray-900">{airlineName ?? 'Unknown airline'}</p>
@@ -134,13 +150,23 @@ export function FlightCard({
         ))}
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-2">
         <Link
           href={detailsHref}
-          className="inline-flex h-10 items-center justify-center rounded-card bg-primary-600 px-4 font-medium text-white hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
+          className={selectHref ? secondaryLinkClasses : primaryLinkClasses}
         >
           View details
         </Link>
+        {selectHref &&
+          (selected ? (
+            <span className="inline-flex h-10 items-center px-2 font-medium text-primary-700">
+              Selected
+            </span>
+          ) : (
+            <Link href={selectHref} scroll={false} className={primaryLinkClasses}>
+              {selectLabel}
+            </Link>
+          ))}
       </div>
     </article>
   );

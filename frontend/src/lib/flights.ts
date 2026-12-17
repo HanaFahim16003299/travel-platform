@@ -89,19 +89,32 @@ export function buildSearchHref(
   return text ? `/flights?${text}` : '/flights';
 }
 
-export function bookingHref(
-  flightId: string,
-  options: {
-    cabinId: string;
-    adults?: number;
-    children?: number;
-    infants?: number;
-  },
-): string {
-  const query = new URLSearchParams({ cabinId: options.cabinId });
+export interface BookingLinkOptions {
+  cabinId?: string;
+  // Round trip (FL1 + FL2): the booking page books both flights as one booking.
+  returnFlightId?: string;
+  returnCabinId?: string;
+  adults?: number;
+  children?: number;
+  infants?: number;
+}
+
+export function bookingHref(flightId: string, options: BookingLinkOptions): string {
+  const query = new URLSearchParams();
+  if (options.cabinId) query.set('cabinId', options.cabinId);
+  if (options.returnFlightId) query.set('returnFlightId', options.returnFlightId);
+  if (options.returnFlightId && options.returnCabinId) {
+    query.set('returnCabinId', options.returnCabinId);
+  }
   if (options.adults !== undefined) query.set('adults', String(options.adults));
   if (options.children !== undefined) query.set('children', String(options.children));
   if (options.infants !== undefined) query.set('infants', String(options.infants));
 
   return `${FLIGHT_BOOKING_ROUTE}/${encodeURIComponent(flightId)}/book?${query.toString()}`;
+}
+
+// The cabin of a flight that matches the class chosen in the search, if any.
+export function cabinIdForClass(flight: Flight, cabinClass: string | undefined): string | undefined {
+  if (!cabinClass) return undefined;
+  return flight.cabins.find((cabin) => cabin.cabinClass === cabinClass)?._id;
 }
