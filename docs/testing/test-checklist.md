@@ -1,12 +1,12 @@
 # Full System Test Plan and Checklist
 
-**Goal:** prove that every role can do what it should, and cannot do what it should not, on a fresh database.
+**Goal:** prove that every role can do what it should, and cannot do what it should not, using the seeded data.
 
-**Approach:** automated checks first, then manual tests in the order below, because each part creates the data the next part needs. Expected results were written from the code on `develop` at `03bf51a` (17 Dec 2026). Nothing in the manual part has been run yet.
+**Approach:** manual tests on `travel_platform_m2test`, which holds the data from the seed script. The fresh-start checks are done, so they are not listed any more. Expected results were written from the code on `develop` at `d1a7a13` (17 Dec 2026); the search results were also checked against the running backend.
 
 **Stack:** NestJS 12, MongoDB, Stripe test mode, Next.js 16, Vitest.
 
-**Setup help:** installation, `.env` values, Stripe CLI and the bug report template are in the project file `reports/e2e-test-guide.md`. Where that guide and this file disagree, use this file (see "Corrections" near the end).
+**Before you start:** cases that say **Needs bookings** wait for `npm run seed:bookings`. That needs your Stripe test key in `STRIPE_SECRET_KEY` (backend/.env), and `stripe listen` must run for new payments.
 
 ## How to use it
 
@@ -15,10 +15,54 @@
 - **[API]** = the screen blocks this, so send it from Swagger (`http://localhost:3000/api/docs`). Log in first with `POST /auth/login` in the same browser.
 - Every backend error should have the shape `{ statusCode, error, message, path, timestamp }`.
 
+## Test data
+
+**D = 17 December 2026**, the day the data was seeded. All prices are in EGP.
+
+**Accounts.** The email is the id plus `@seed.example.com`. The password of all of them is `SEED_PASSWORD` in `backend/src/seed/seed.config.ts`. The admin uses `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `.env`.
+
+| Id | Who | Used for |
+|---|---|---|
+| u1 | Omar, traveler | main user: owns bookings, posts and trips |
+| u2 | Salma, traveler | second user |
+| u3 | Karim | suspended |
+| u4 | Laila | locked (after `seed:reapply`) |
+| u5 | Youssef | deactivation |
+| u6 | Nour | to be suspended |
+| u7 | Hany | password reset |
+| m1, m2, m5 | flight moderators | Nile Wings, Sky Delta, Desert Air |
+| m3, m4 | hotel moderators | Nile Grand Hotel, Garden City Inn |
+
+**Flights.** Economy is 1,000 on every flight. NW101 and NW102 also have Business at 2,000.
+
+| Flight | Route | Date | Note |
+|---|---|---|---|
+| NW101 / NW102 | CAI-LXR / LXR-CAI | 22 Dec / 26 Dec | the round trip |
+| NW103 | CAI-RUH | 23 Dec | only 1 seat |
+| NW104 | CAI-DXB | 22 Dec | bookings of u1 and u2 |
+| NW105 | CAI-CDG | 24 Dec | booking of u2, hold of u7 |
+| NW106 | CAI-DXB | 14 Dec | departed |
+| NW107 | CAI-JFK | 29 Dec | different time zones, no bookings |
+| SK201 | LHR-CDG | 23 Dec | Sky Delta |
+| DA401 | CAI-FRA | 23 Dec | booking of u6 |
+| SK210 / SK211 | DXB-CAI / CAI-DXB | 22 Dec / 25 Dec | round trip from Dubai |
+
+**Hotels.** Cancellation everywhere: 7 days or more = 100%, 3 days = 50%, 1 day = 20%. Every room takes 2 adults and no children.
+
+| Hotel | Rooms | Open nights |
+|---|---|---|
+| Nile Grand Hotel (Cairo, 5 stars, 12 reviews, 3.75) | 101 1000, 102 1500, 103 1200, 104 1000, 105 1000, 106 2000, 107 2000, 108 900 | 18 Dec to 16 Jan; 105 is blocked 22-25 Dec |
+| Garden City Inn (Cairo, 3 stars, no reviews) | 201 and 202 at 800 | 22-24 Dec |
+| Luxor Temple Lodge (Luxor, 4 stars, no reviews) | 301 and 302 at 700 | 24-25 Dec |
+
+**If you test after 18 December**, the refund percentages of the seeded bookings drop. To move every date forward, run `npm run seed:reset -- --db=travel_platform_m2test`, then `npm run seed` and `npm run seed:bookings`. This deletes everything you created while testing, and `seed:reset` has not been run yet.
+
+**Do last**, because they change shared data: ADM-11, ADM-14, ADM-15, FMOD-14, MOD-04 and PROF-06.
+
 ## Global rules (true in every test)
 
-- Hotels and flights are priced in USD. Passwords have 8 to 64 characters, with at least one letter and one digit.
-- Images: JPG or PNG, 5 MB at most, checked by real content, not by file name.
+- Hotels and flights are priced in EGP. Passwords have 8 to 64 characters, with at least one letter and one digit.
+- Images: JPG or PNG, 5 MB at most, checked by real content, not by file name. Test files are in `backend/data/seed/images` and `backend/data/seed/generated`.
 - Lists show 10 items per page by default.
 - Unpaid holds last 10 minutes for hotels. Flights use `FLIGHT_HOLD_MINUTES` (default 10). Background jobs run every minute, so wait up to one extra minute.
 - Only the Stripe **webhook** confirms a booking, so `stripe listen` must be running.
@@ -38,7 +82,7 @@ The five places most likely to hurt a real user:
 
 | Level | What it covers | State today |
 |---|---|---|
-| Unit (Vitest, backend) | Prices, refund rules, passenger rules, guards, DTOs, holds | 81 files, 507 tests, all pass (run 17 Dec 2026) |
+| Unit (Vitest, backend) | Prices, refund rules, passenger rules, guards, DTOs, holds | 82 files, 510 tests, all pass (run 17 Dec 2026) |
 | Integration (real database and HTTP) | Transactions, unique indexes, webhook | **Gap:** a `test:e2e` script exists, but there is no `backend/test` folder |
 | Frontend component tests | Forms and error messages | **Gap:** no frontend test setup |
 | End to end | Full user journeys | Manual, this file |
@@ -46,17 +90,6 @@ The five places most likely to hurt a real user:
 Best next automation, in this order: book, pay by signed webhook and confirm; two users racing for one room; another user's booking id is refused.
 
 ---
-
-## Part 0. Fresh start
-
-- [ ] **SET-01** (P0) Run `npm test`, `npm run lint` and `npm run build` in `backend` → tests pass, lint has 0 errors, build passes.
-- [ ] **SET-02** (P0) Run `npm run lint` and `npm run build` in `frontend` → 0 errors.
-- [ ] **SET-03** (P0) Start the backend on the empty database → log says `Admin account created for ...` and `Reference data ready: 8 countries, 9 cities, 9 airports, 8 attractions`.
-- [ ] **SET-04** (P0) Restart the backend → no second admin, and the reference counts stay the same.
-- [ ] **SET-05** (P1) Change `ADMIN_PASSWORD` in `.env` and restart → the old password still works, because an existing admin is never changed. Put the value back.
-- [ ] **SET-06** (P0) Start the frontend and open `http://localhost:3001` → home page loads, no red errors in the browser console.
-- [ ] **SET-07** (P0) Run `stripe listen --forward-to localhost:3000/api/payments/webhook` → prints a `whsec_...` that matches `STRIPE_WEBHOOK_SECRET`.
-- [ ] **SET-08** (P0) Run `git status` → no `.env` file is listed.
 
 ## Part 1. Reference data
 
@@ -71,7 +104,7 @@ Best next automation, in this order: book, pay by signed webhook and confirm; tw
 ### Register
 
 - [ ] **AUTH-01** (P0) Register with valid data → "Welcome!" message and already logged in as a traveler.
-- [ ] **AUTH-02** (P0) Same email again, also in CAPITALS → "This email is already registered".
+- [ ] **AUTH-02** (P0) Register with `u1@seed.example.com`, also in CAPITALS → "This email is already registered".
 - [ ] **AUTH-03** (P0) Passwords `abc1234` (7 characters), `abcdefgh` (no digit), `12345678` (no letter) → each rejected.
 - [ ] **AUTH-04** (P1) Password `abcdefg1` (8 characters) and one of 64 → accepted. 65 characters → rejected.
 - [ ] **AUTH-05** (P1) Empty names, 51-character name, bad email, different confirmation, terms not ticked → a message for each field and no request is sent.
@@ -79,13 +112,16 @@ Best next automation, in this order: book, pay by signed webhook and confirm; tw
 
 ### Login, session, logout
 
-- [ ] **AUTH-07** (P0) Log in as each role → traveler goes to `/`, admin to `/admin`, hotel moderator to `/moderator/hotel`, flight moderator to `/moderator/airline`.
+- [ ] **AUTH-07** (P0) Log in as u1, the admin, m3 and m1 → you land on `/`, `/admin`, `/moderator/hotel` and `/moderator/airline`.
 - [ ] **AUTH-08** (P0) Wrong password, then an unknown email → the same text both times: "Invalid email or password".
-- [ ] **AUTH-09** (P0) Five wrong passwords, then the right one → "Account temporarily locked" with the minutes left (15 by default).
+- [ ] **AUTH-09** (P0) On an account you registered yourself: five wrong passwords, then the right one → "Account temporarily locked" with the minutes left (15 by default).
 - [ ] **AUTH-10** (P1) Four wrong, one right, one wrong → not locked, because success restarts the counter.
 - [ ] **AUTH-11** (P0) Log out, then open a private page → sent to login.
 - [ ] **AUTH-12** (P1) As a guest open `/bookings/hotels`, then log in → you return to that page.
 - [ ] **AUTH-13** (P0) Open `/login?next=https://example.com` and `/login?next=//example.com`, then log in → you stay on our site.
+- [ ] **AUTH-19** (P0) Log in as u3 → refused, and the message says the account is suspended.
+- [ ] **AUTH-20** (P0) Run `npm run seed:reapply`, then log in as u4 with the right password → "Account temporarily locked".
+- [ ] **AUTH-21** (P1) **[API]** Send the S1 cookie printed by `seed:reapply` to `GET /api/auth/me` → 401 "Session expired or invalid".
 - [ ] **AUTH-14** (P1) Set `JWT_EXPIRES_MINUTES=1`, restart, log in, stay idle for over a minute, then click something private → asked to log in again. Put 30 back.
 - [ ] **AUTH-15** (P1) F12 > Application > Cookies → `access_token` and `refresh_token` are HttpOnly and Secure.
 
@@ -95,54 +131,54 @@ Best next automation, in this order: book, pay by signed webhook and confirm; tw
 - [ ] **AUTH-17** (P1) New password equal to the old one, weak, or not matching → rejected.
 - [ ] **AUTH-18** (P0) Change it while also logged in on a second browser → this browser stays in, the second is logged out, the old password stops working.
 
-## Part 3. Admin: creating the data
+## Part 3. Admin: providers and accounts
 
-- [ ] **ADM-01** (P0) Create hotel "Nile Hotel", Egypt, Cairo, 4 stars, check-in 14:00, check-out 11:00 → appears in Providers.
-- [ ] **ADM-02** (P1) Same name in the same city → "Hotel already exists in this city".
+- [ ] **ADM-01** (P0) Create "Test Hotel", Egypt, Cairo, 4 stars, check-in 14:00, check-out 11:00 → appears in Providers next to the three seeded hotels.
+- [ ] **ADM-02** (P1) Create "Nile Grand Hotel" in Cairo again → "Hotel already exists in this city".
 - [ ] **ADM-03** (P1) Empty name, 0 or 6 stars, time `25:00` → rejected.
 - [ ] **ADM-04** (P0) Create airline "Test Air", code `TA`, with a PNG logo → appears with its logo.
 - [ ] **ADM-05** (P1) Airline code of 1 character → rejected. **[API]** 4 characters → 400.
-- [ ] **ADM-06** (P0) Create a moderator for Nile Hotel and one for Test Air. You type the temporary password yourself → both created.
-- [ ] **ADM-07** (P0) Create a second moderator for Nile Hotel → "This provider already has a moderator".
+- [ ] **ADM-06** (P0) Create a moderator for Test Hotel and one for Test Air. You type the temporary password yourself → both created.
+- [ ] **ADM-07** (P0) Create a second moderator for Nile Grand Hotel → "This provider already has a moderator".
 - [ ] **ADM-08** (P1) Use an existing email, then a weak password → both rejected with clear messages.
-- [ ] **ADM-09** (P1) Accounts: search by email, first name and full name; filter by role and status → correct rows only. No match shows "No accounts found".
-- [ ] **ADM-10** (P1) With more than 10 accounts → page 2 works and no row repeats.
+- [ ] **ADM-09** (P1) Accounts: search `u1@seed`, then `Omar`, then `Omar Main` → u1. Filter by hotel moderator → Dina and Sherif (plus the one from ADM-06). Filter by suspended → Karim.
+- [ ] **ADM-10** (P1) Accounts has more than 10 rows → page 2 works and no row repeats.
 
 ## Part 4. Hotel moderator
 
-Also create a second hotel as admin. The permission tests need it.
+HMOD-01 to HMOD-14 use the moderator of Test Hotel (ADM-06). HMOD-15, 16, 18 and 19 use m3, who has seeded reservations.
 
 - [ ] **HMOD-01** (P0) First login with the temporary password → forced to "Choose a new password". Typing another URL brings you back.
 - [ ] **HMOD-02** (P0) **[API]** Before changing it, `GET /users/me` → 403 "You must change your password before continuing".
 - [ ] **HMOD-03** (P0) Choose a new password → you can open the hotel dashboard.
 - [ ] **HMOD-04** (P1) Edit address, stars and amenities → the public hotel page shows the change.
-- [ ] **HMOD-05** (P0) Add cancellation tiers: 7 days = 100%, 2 days = 50% → saved and shown to guests.
+- [ ] **HMOD-05** (P0) On Test Hotel add cancellation tiers: 7 days = 100%, 2 days = 50% → saved and shown to guests.
 - [ ] **HMOD-06** (P1) Two tiers with the same days, refund 101, days -1 or 1.5 → each rejected.
-- [ ] **HMOD-07** (P0) Add "Room 101" (double, 1 bed, 2 adults, 1 child, 100) and "Room 102" (suite, 2 beds, 4 adults, 250) → both listed. Each record is **one physical room**, not a type with a quantity.
+- [ ] **HMOD-07** (P0) On Test Hotel add "Room 1" (double, 1 bed, 2 adults, 1 child, 100) and "Room 2" (suite, 2 beds, 4 adults, 250) → both listed. Each record is **one physical room**, not a type with a quantity.
 - [ ] **HMOD-08** (P1) Duplicate room name, price 0, price 10.999, 0 beds, 0 adults → each rejected.
 - [ ] **HMOD-09** (P0) Before opening any dates, search as a guest → the hotel is **not** found.
 - [ ] **HMOD-10** (P0) Manage dates: open the next 60 nights for both rooms → Room status shows them available.
 - [ ] **HMOD-11** (P0) In a later month, open the 1st to the 4th → 3 nights open. The check-out day is not a night.
 - [ ] **HMOD-12** (P1) Open nights that overlap open ones → "already open". Past dates, or end before start → rejected.
-- [ ] **HMOD-13** (P0) Block 2 nights of Room 102 → guests cannot book any stay that touches them. Unblock → bookable again.
+- [ ] **HMOD-13** (P0) Block 2 nights of Room 2 → guests cannot book any stay that touches them. Unblock → bookable again.
 - [ ] **HMOD-14** (P1) Remove open nights → no longer bookable. Block nights that were never opened → rejected.
-- [ ] **HMOD-15** (P0) After BOOK-01, block or remove a booked night → "Some nights in this range are reserved; nothing was changed".
-- [ ] **HMOD-16** (P1) After BOOK-01, deactivate the booked room → refused. Delete it → "deactivate it instead of deleting".
-- [ ] **HMOD-17** (P1) Deactivate an unbooked room → not offered to guests. Reactivate → back. Delete a never-booked room → gone.
-- [ ] **HMOD-18** (P0) Reservations after BOOK-01 → guest name, dates and status. Expired ones appear only when you filter by Expired.
-- [ ] **HMOD-19** (P1) Room status after BOOK-01 → the night is booked, with the booking reference. More than 31 nights → rejected.
+- [ ] **HMOD-15** (P0) Needs bookings. As m3, block or remove Room 101 from 6 to 8 January (u1 reserved it) → "Some nights in this range are reserved; nothing was changed".
+- [ ] **HMOD-16** (P1) Needs bookings. As m3, deactivate Room 101 → refused. Delete it → "deactivate it instead of deleting".
+- [ ] **HMOD-17** (P1) Deactivate Room 106 of Nile Grand (never reserved) → not offered to guests. Reactivate → back. Delete a never-booked room of Test Hotel → gone.
+- [ ] **HMOD-18** (P0) Needs bookings. As m3, open Reservations → guest names, dates and status. The expired hold of u2 appears only when you filter by Expired.
+- [ ] **HMOD-19** (P1) Needs bookings. Room status of Room 101 on 6 January → booked, with the booking reference. More than 31 nights → rejected.
 
 ### Images (the same rules everywhere)
 
-- [ ] **IMG-01** (P0) Upload a JPG and a PNG hotel photo → both still display after reload.
+- [ ] **IMG-01** (P0) Upload `valid.jpg` and `valid.png` as hotel photos → both still display after reload.
 - [ ] **IMG-02** (P0) Upload a text file renamed to `.png` → rejected.
-- [ ] **IMG-03** (P1) Upload a file over 5 MB, then a GIF → rejected with a clear message.
+- [ ] **IMG-03** (P1) Upload `big.jpg` (over 5 MB), then `doc.pdf` and a GIF → each rejected with a clear message.
 - [ ] **IMG-04** (P1) Try a 6th photo → blocked (maximum 5). Remove one → you can add again.
 - [ ] **IMG-05** (P1) Repeat IMG-01 and IMG-02 for an airline logo, a blog post and an itinerary activity.
 
 ## Part 5. Flight moderator
 
-Also create a second airline as admin.
+FMOD-01 to FMOD-09 use the moderator of Test Air (ADM-06). FMOD-10 to FMOD-15 use m1 (Nile Wings), who has seeded flights.
 
 - [ ] **FMOD-01** (P0) First login → the same forced password change as HMOD-01.
 - [ ] **FMOD-02** (P0) Baggage policy: extra bag price 30, maximum 2. Cancellation tiers: 7 days = 100%, 2 days = 50% → saved.
@@ -153,74 +189,75 @@ Also create a second airline as admin.
 - [ ] **FMOD-07** (P0) Same airport twice, arrival before departure, departure in the past → each rejected.
 - [ ] **FMOD-08** (P1) TA100 again on the same day → "Flight number already exists for this airline on that date". Another day → allowed.
 - [ ] **FMOD-09** (P1) No cabin, the same class twice, 0 seats, price 0, bag weight 0 → each rejected.
-- [ ] **FMOD-10** (P0) After 3 seats are sold, set capacity to 2 → refused. Set it to 3 → allowed, 0 left.
-- [ ] **FMOD-11** (P0) After a paid booking, change the time → saved, and the traveler is notified of the new times.
-- [ ] **FMOD-12** (P1) After a booking, change an airport → "Airports cannot be changed once the flight has bookings".
-- [ ] **FMOD-13** (P0) Flight bookings and passenger CSV → paid passengers are listed. The CSV opens in Excel and has no passport number or birth date.
-- [ ] **FMOD-14** (P0) Cancel a flight that has one paid booking and one unpaid hold → the paid one is cancelled with a **full** refund whatever the policy says, the hold is released, and the traveler is notified.
-- [ ] **FMOD-15** (P1) Edit or cancel a departed flight → refused.
+- [ ] **FMOD-10** (P0) Needs bookings. NW104 has 2 sold seats. Set Economy capacity to 1 → refused. Set it to 2 → allowed, 0 left. Put 30 back.
+- [ ] **FMOD-11** (P0) Needs bookings. Change the time of NW104 → saved, and u1 and u2 are notified of the new times.
+- [ ] **FMOD-12** (P1) Needs bookings. Change an airport of NW104 → "Airports cannot be changed once the flight has bookings".
+- [ ] **FMOD-13** (P0) Needs bookings. Bookings and passenger CSV of NW104 → u1 and u2 are listed, the cancelled booking of u1 is not. The CSV opens in Excel and has no passport number or birth date.
+- [ ] **FMOD-14** (P0) Needs bookings. Run `seed:reapply`, then cancel NW105 within 10 minutes → u2 gets a **full** refund of 1,000 whatever the policy says, the hold of u7 is released, and u2 is notified.
+- [ ] **FMOD-15** (P1) Edit or cancel NW106 (departed) → refused.
 
 ## Part 6. Hotel search and booking (traveler)
 
 ### Search
 
-- [ ] **HSRCH-01** (P0) Search `Cairo`, then `Egypt`, with open dates → Nile Hotel in both.
+- [ ] **HSRCH-01** (P0) Search `Cairo`, 31 Dec to 2 Jan → only Nile Grand Hotel, from 900. Search `Egypt`, 24 to 25 Dec → Luxor Temple Lodge 700, Garden City Inn 800, Nile Grand Hotel 900.
 - [ ] **HSRCH-02** (P0) Missing dates, past check-in, check-out equal to check-in, 1-letter destination → message, no crash.
-- [ ] **HSRCH-03** (P0) More guests than the rooms can take, then 3 rooms when only 2 are free → hotel not shown.
-- [ ] **HSRCH-04** (P1) Price filters around 100 → correct. Minimum above maximum → error.
-- [ ] **HSRCH-05** (P1) Minimum rating 4 → hotels with no reviews are hidden. Sort by price and rating, both ways → correct order.
+- [ ] **HSRCH-03** (P0) Cairo, 22 to 23 Dec, 3 rooms → only Nile Grand (Garden City Inn has 2 rooms). 17 guests → no Nile Grand either.
+- [ ] **HSRCH-04** (P1) Egypt, 24 to 25 Dec: maximum 750 → only Luxor Temple Lodge. Minimum 850 → only Nile Grand. Minimum above maximum → error.
+- [ ] **HSRCH-05** (P1) Same search: minimum rating 3 → only Nile Grand. Rating 4 → no hotels. Sort by price and rating, both ways → correct order.
 - [ ] **HSRCH-06** (P1) Unknown city → "No hotels found". Copy the results URL to a new tab → same results.
-- [ ] **HSRCH-07** (P1) Open a hotel as a guest → details, photos, policies and reviews are visible. Booking asks for login.
+- [ ] **HSRCH-07** (P1) Open Nile Grand as a guest → 3 photos, check-in 14:00, check-out 12:00, the three refund tiers and 12 reviews. Booking asks for login.
 
 ### Booking
 
-- [ ] **BOOK-01** (P0) Book Room 101 for 2 nights, 2 adults → total 200, Pending Payment with a deadline. Pay (PAY-01) → Confirmed with a reference.
-- [ ] **BOOK-02** (P0) Book both rooms together → one booking with the sum of both prices.
+- [ ] **BOOK-01** (P0) As u1 book Room 101, 27 to 29 Dec, 2 adults → 2,000 EGP, Pending Payment with a deadline. Pay (PAY-01) → Confirmed with a reference.
+- [ ] **BOOK-02** (P0) Book Rooms 101 and 102 together, 2 to 4 Jan → one booking of 5,000.
 - [ ] **BOOK-03** (P0) No room, or 0 adults everywhere → "Choose at least one room" / "At least one adult is needed".
-- [ ] **BOOK-04** (P1) **[API]** Guests above the room's limit, the same room twice, child age 18 → each refused with 400.
-- [ ] **BOOK-05** (P0) Dates that touch a blocked, booked or unopened night → that room is not offered.
-- [ ] **BOOK-06** (P0) Guest A leaves on the 4th, guest B arrives on the 4th → both allowed.
+- [ ] **BOOK-04** (P1) **[API]** 3 adults in one room, any child, the same room twice, child age 18 → each refused with 400.
+- [ ] **BOOK-05** (P0) Search 23 to 24 Dec → Room 105 (blocked) is not offered. Needs bookings for this part: Room 104 is not offered either (booked by u2).
+- [ ] **BOOK-06** (P0) After BOOK-01, u2 books Room 101 from 29 to 31 Dec → allowed, because the first guest leaves that day.
 - [ ] **BOOK-07** (P0) Leave a booking unpaid past the deadline → Expired, and the room can be booked again.
-- [ ] **BOOK-08** (P1) Hotel bookings tabs → Pending and Confirmed in Upcoming, Completed in Past, Cancelled and Expired in Cancelled.
-- [ ] **BOOK-09** (P1) The moderator raises the price after the booking → the existing booking keeps its price.
-- [ ] **BOOK-10** (P1) The moderator changes the refund tiers after the booking → the existing booking keeps the old policy.
-- [ ] **BOOK-11** (P0) Two travelers press Book for the same room and dates together → one succeeds. The other gets a message and a refreshed room list.
+- [ ] **BOOK-08** (P1) Needs bookings. Hotel bookings of u1 → the January stay in Upcoming, the completed stay in Past, the cancelled one in Cancelled. u2 sees an Expired one in Cancelled.
+- [ ] **BOOK-09** (P1) m3 raises the price of the room booked in BOOK-01 → the booking keeps its price. Put the price back.
+- [ ] **BOOK-10** (P1) m3 changes the refund tiers after that booking → the booking keeps the old policy. Put the tiers back.
+- [ ] **BOOK-11** (P0) u1 and u2 press Book for Room 106 and the same dates together → one succeeds. The other gets a message and a refreshed room list.
 
 ## Part 7. Flight search and booking (traveler)
 
 ### Search
 
-- [ ] **FSRCH-01** (P0) One way CAI → DXB on TA100's date → TA100 with price, local times and logo.
+- [ ] **FSRCH-01** (P0) One way CAI → LXR on 22 Dec → NW101, Economy 1,000, Business 2,000, 09:00 to 10:10, with logo.
 - [ ] **FSRCH-02** (P0) Same airports, missing airport, return before departure → message on the form.
 - [ ] **FSRCH-03** (P0) 10 passengers, or more infants than adults → rejected.
 - [ ] **FSRCH-04** (P1) Cabin, price filters, every sort order, and Swap → correct.
-- [ ] **FSRCH-05** (P1) More passengers than seats left → flight not offered.
-- [ ] **FSRCH-06** (P0) Cancelled and departed flights, and flights of a deactivated airline → never shown.
+- [ ] **FSRCH-05** (P1) CAI → RUH on 23 Dec: 1 passenger → NW103. 2 passengers → no flight.
+- [ ] **FSRCH-06** (P0) **[API]** Search CAI → DXB without a date → NW104 and SK211 only. The departed NW106 is missing. Cancelled flights and flights of a deactivated airline never show.
 - [ ] **FSRCH-07** (P1) Put `?from=abc&to=xyz` in the URL → friendly message, not a crash.
 - [ ] **FSRCH-08** (P2) Press Round-trip, leave both dates empty, search → you should be asked for dates. From the code I expect this to **fail** (see "Likely bugs").
+- [ ] **FSRCH-09** (P1) Search Tokyo (HND) → Riyadh (RUH) → a "no flights found" message, not an empty page.
 
 ### One way
 
-- [ ] **FBOOK-01** (P0) Book 1 adult in Economy on TA100 → total 200. "Hold seats and continue" shows a deadline, and available seats go down by 1.
-- [ ] **FBOOK-02** (P0) 1 adult, 1 child, 1 infant, 1 extra bag → 200 + 200 + 20 + 30 = **450**, and only 2 seats used.
+- [ ] **FBOOK-01** (P0) Book 1 adult in Economy on NW101 → total 1,000. "Hold seats and continue" shows a deadline, and available seats go down by 1.
+- [ ] **FBOOK-02** (P0) On NW101: 1 adult, 1 child, 1 infant, 1 extra bag → 1,000 + 1,000 + 100 + 200 = **2,300**, and only 2 seats used.
 - [ ] **FBOOK-03** (P0) Only a child, then 2 infants with 1 adult → rejected.
 - [ ] **FBOOK-04** (P0) Passenger type does not match the birth date, or birth date after the flight → rejected with the passenger's name.
-- [ ] **FBOOK-05** (P1) Someone who turns 2, or 12, exactly on the flight date → counts as a child, or an adult.
+- [ ] **FBOOK-05** (P1) On NW101: born 22 Dec 2024 (turns 2 that day) → child. Born 22 Dec 2014 (turns 12) → adult.
 - [ ] **FBOOK-06** (P1) The same passport number twice, also in different letter case → rejected.
 - [ ] **FBOOK-07** (P1) 3 extra bags when the maximum is 2 → rejected.
 - [ ] **FBOOK-08** (P0) Continue without accepting the policies → not possible.
 - [ ] **FBOOK-09** (P0) Let a hold run out → Expired, seats return, checkout says to start again.
 - [ ] **FBOOK-10** (P1) Hold seats for 2 bookings, then try a 3rd → refused until you pay for one or one expires.
-- [ ] **FBOOK-11** (P1) Open checkout, let the moderator change the price, then hold → message that the price changed. After a reload the new total shows.
-- [ ] **FBOOK-12** (P0) Confirmed booking → the e-ticket PDF has the right names, flight, times and reference. An unpaid booking has no e-ticket.
+- [ ] **FBOOK-11** (P1) Open checkout on NW107, let m1 change the price, then hold → message that the price changed. After a reload the new total shows.
+- [ ] **FBOOK-12** (P0) Needs bookings. E-ticket of the NW104 booking of u1 → right names, flight, times and reference. An unpaid booking has no e-ticket.
 
 ### Round trip
 
-- [ ] **FBOOK-13** (P0) Search with a return date, choose TA100 and TA101, press "Book round trip" → **one** booking with 2 flights, 1 reference and 1 payment for both fares.
-- [ ] **FBOOK-14** (P0) One extra bag on a round trip → charged on both flights.
-- [ ] **FBOOK-15** (P0) Choose a return that leaves before the outbound lands → warning and no Book button.
-- [ ] **FBOOK-16** (P1) "Clear selection" empties your choice. A child who turns 12 between the two flights → asked to book them separately.
-- [ ] **FBOOK-17** (P0) With one seat left, two travelers press Hold together → one succeeds, the other is told there are not enough seats. Seats never go below 0.
+- [ ] **FBOOK-13** (P0) Search CAI → LXR, 22 Dec, return 26 Dec. Choose NW101 and NW102, "Book round trip" → **one** booking with 2 flights, 1 reference and 1 payment, 2,000 for one adult.
+- [ ] **FBOOK-14** (P0) One extra bag on that round trip → charged on both flights (400).
+- [ ] **FBOOK-15** (P0) As m1 add a LXR → CAI flight on 22 Dec at 08:00, then pick it as the return of NW101 → warning and no Book button.
+- [ ] **FBOOK-16** (P1) "Clear selection" empties your choice. A child born 24 Dec 2014 turns 12 between NW101 and NW102 → asked to book them separately.
+- [ ] **FBOOK-17** (P0) NW103 has one seat: u1 and u2 press Hold together → one succeeds, the other is told there are not enough seats. Seats never go below 0.
 
 ## Part 8. Payments
 
@@ -238,28 +275,28 @@ Test cards: success `4242 4242 4242 4242`, declined `4000 0000 0000 0002`, no fu
 - [ ] **PAY-10** (P0) Stop `stripe listen`, pay, wait until the hold expires, start it again and resend the event → the booking stays Expired, the money is refunded automatically, and you are notified.
 - [ ] **PAY-11** (P1) Stop `stripe listen` and pay → after about 30 seconds "Payment is unconfirmed" with "Check status". Start it, resend the event, check → Confirmed.
 - [ ] **PAY-12** (P1) Remove `STRIPE_SECRET_KEY`, restart, try to pay → clear error, no crash. Put it back.
-- [ ] **PAY-13** (P0) Book a room priced 33.33 for 3 nights → 99.99 on our page and in Stripe.
+- [ ] **PAY-13** (P0) On a Test Hotel room priced 33.33, book 3 nights → 99.99 on our page and in Stripe.
 
 ## Part 9. Cancellation, refunds, notifications
 
-- [ ] **REF-01** (P0) Cancel a hotel stay 10 days ahead → the quote says 100%. Confirm → Cancelled, refund in Stripe, the room is free again.
-- [ ] **REF-02** (P0) Cancel 3 days ahead → 50%, correct to the cent. Cancel 1 day ahead → told you get no refund before you confirm.
-- [ ] **REF-03** (P0) Cancel just over 7 days before, then just under → 100%, then 50%. Hotel days are counted to midnight UTC of the check-in date.
-- [ ] **REF-04** (P0) Repeat REF-01 and REF-02 for a flight → seats come back. A round trip uses the first flight's policy for the whole price.
+- [ ] **REF-01** (P0) Needs bookings. u1 cancels the January stay in Room 101 → the quote says 100% (2,000). Confirm → Cancelled, refund in Stripe, the room is free again.
+- [ ] **REF-02** (P0) Needs bookings. u2 cancels the 22 Dec stay in Room 108 → 50% (450) while 3 days or more are left, which is before 19 Dec. With 1 to 3 days left it is 20%.
+- [ ] **REF-03** (P0) Book a check-in 8 days from today and another 7 days from today, then cancel both → 100%, then 50%. Days are counted to midnight UTC of the check-in date.
+- [ ] **REF-04** (P0) Needs bookings. u1 and u2 cancel their NW104 bookings before 19 Dec → 500 each (50%), and the seats come back. A round trip uses the first flight's policy for the whole price.
 - [ ] **REF-05** (P1) Ask for the quote, then keep the booking → nothing changed.
-- [ ] **REF-06** (P0) **[API]** Cancel after check-in or departure, and cancel an unpaid booking → refused.
+- [ ] **REF-06** (P0) **[API]** Cancel the departed NW106 booking of u1, and cancel an unpaid booking → both refused.
 - [ ] **REF-07** (P1) Cancel the same booking in two tabs → refunded once only.
 - [ ] **REF-08** (P1) Open the refund details → amount, status and Stripe reference match the dashboard.
-- [ ] **NOT-01** (P1) Open the bell after paying, cancelling and being refunded → the messages are right, and so is the unread number.
+- [ ] **NOT-01** (P1) Needs bookings. Bell of u1 → booking confirmation, cancellation with refund and a schedule change for NW104, with the right unread number.
 - [ ] **NOT-02** (P2) Mark one as read, then all → the number drops, also after reload.
 
 ## Part 10. Reviews, blog, itineraries
 
 ### Reviews
 
-To finish a stay without waiting: in MongoDB Compass, on **your test database**, set that booking's `checkIn` and `checkOut` to past dates. Within a minute or so it becomes Completed. For a flight booking, put `departureAt` of every segment in the past.
+u1 already has a completed stay in Room 107 that is not reviewed yet.
 
-- [ ] **REV-01** (P0) Confirmed stay → no review form. Completed stay → review saved and the hotel's rating updates.
+- [ ] **REV-01** (P0) As u1 review the completed stay with 5 stars → saved. Nile Grand now has 13 reviews and its average rises from 3.75 to about 3.85. A Confirmed stay has no review form.
 - [ ] **REV-02** (P0) **[API]** A second review for the same stay → refused.
 - [ ] **REV-03** (P1) No stars → message. 1000 characters → accepted. **[API]** 1001 characters, or rating 6 → 400.
 - [ ] **REV-04** (P1) Edit 5 stars to 3, then delete → the average and the count are right each time.
@@ -268,13 +305,13 @@ To finish a stay without waiting: in MongoDB Compass, on **your test database**,
 ### Blog
 
 - [ ] **BLOG-01** (P0) Publish a post with tags and an image → in `/blog`, on its tag page and on your author page.
-- [ ] **BLOG-02** (P0) Save as draft → only in My posts. Another user opening its URL gets not found.
+- [ ] **BLOG-02** (P0) u1 sees "My draft about Cairo cafes" in My posts. u2 opening its URL gets not found. A new draft behaves the same.
 - [ ] **BLOG-03** (P1) Empty title, 6 tags, a 31-character tag → rejected. 100-character title and 5 tags → accepted.
 - [ ] **BLOG-04** (P0) Write `<script>alert(1)</script>` as title, body and comment → shown as plain text, nothing runs.
 - [ ] **BLOG-05** (P1) Edit, move back to drafts, delete → each visible after the cache time. Deleting also removes comments and likes.
-- [ ] **BLOG-06** (P1) Search by word and by tag, with no result, and with `.*(` → correct, no crash.
-- [ ] **BLOG-07** (P0) Like and unlike, then reload → the count is right and never below 0. A guest is asked to log in.
-- [ ] **BLOG-08** (P0) Add, edit and delete your comment → the count follows. No edit button on other people's comments.
+- [ ] **BLOG-06** (P1) Search `Luxor` → 11 posts, "Luxor temples at sunrise" first and "Luxor river cruise" before "Luxor evening market". Tag `nile` → 1 post. No result and `.*(` → no crash.
+- [ ] **BLOG-07** (P0) As u5 like "A week along the Nile" (1 like now), unlike, reload → the count is right and never below 0. A guest is asked to log in.
+- [ ] **BLOG-08** (P0) As u2 add, edit and delete a comment on "A week along the Nile" (3 comments now) → the count follows. No edit button on other people's comments.
 - [ ] **BLOG-09** (P1) Empty comment → rejected. 500 characters → accepted. More than 10 comments → paging works, oldest first.
 
 ### Itineraries
@@ -283,14 +320,14 @@ To finish a stay without waiting: in MongoDB Compass, on **your test database**,
 - [ ] **TRIP-02** (P1) No title, no country, no date → a message for each field.
 - [ ] **TRIP-03** (P0) Add days Cairo, Cairo, Luxor → Day 1 to 3 with the right dates, grouped as Cairo (2) and Luxor (1).
 - [ ] **TRIP-04** (P0) Insert a day at position 2, move days, delete day 1 → numbers and dates update, and activities stay with their own day.
-- [ ] **TRIP-05** (P1) Change the start date → every day moves. A 61st day → not allowed.
+- [ ] **TRIP-05** (P1) Change the start date of "Cairo and Luxor" → every day moves. Add a day to "Sixty days in Egypt" → not allowed.
 - [ ] **TRIP-06** (P1) Activities with and without a cost → saved. A negative cost → rejected.
-- [ ] **TRIP-07** (P0) Food 10, accommodation 20, activity 5, transport between cities 15, all in USD → total 50, with correct totals per day, city and category.
-- [ ] **TRIP-08** (P1) Add an amount in EGP, then change your profile currency → totals are converted. Without exchange rates, the amount is listed as not converted, not silently lost.
+- [ ] **TRIP-07** (P0) Open "Budget trip" of u1 → total 4,500 EGP: food 500, accommodation 2,000, local transport 300, activities 700, transport between cities 1,000.
+- [ ] **TRIP-08** (P1) Open "Mixed currency trip" → 1,000 EGP plus 50 USD converted, about 3,700 EGP at today's rate. Change your profile currency → totals are converted. Without exchange rates the amount is listed as not converted, not silently lost.
 - [ ] **TRIP-09** (P1) Search hotels and flights from the trip → city and dates come from the days.
-- [ ] **TRIP-10** (P0) Make it public → guests can view it but not edit it. Make it private → guests lose it after the cache time.
-- [ ] **TRIP-11** (P0) Copy someone's public trip → your own private copy with days, activities and budget, crediting the author. Editing it does not change the original.
-- [ ] **TRIP-12** (P1) Public search by word, country, city and number of days → correct.
+- [ ] **TRIP-10** (P0) Open "Five days on the Nile" as a guest → visible, not editable. u1 makes it private → guests lose it after the cache time.
+- [ ] **TRIP-11** (P0) u2 copies "Five days on the Nile" → a private copy with days, activities and budget, crediting u1. Editing it does not change the original. Do this before TRIP-10 makes it private.
+- [ ] **TRIP-12** (P1) Public search: `Nile` → Five days on the Nile. Exactly 5 days → the same. 60 days → Sixty days in Egypt. Country France → Paris weekend.
 - [ ] **TRIP-13** (P1) Edit the same trip in two tabs at once → no day is lost, or you are asked to reload.
 - [ ] **TRIP-14** (P1) Delete a trip → gone from Itineraries and, after the cache time, from the public list.
 
@@ -302,28 +339,28 @@ To finish a stay without waiting: in MongoDB Compass, on **your test database**,
 - [ ] **PROF-02** (P1) Blank name, phone `abc` or 6 digits → rejected. Empty phone → removed.
 - [ ] **PROF-03** (P0) **[API]** `PATCH /users/me` with `email` or `role` → 400.
 - [ ] **PROF-04** (P0) Deactivate with a wrong password → error, still logged in.
-- [ ] **PROF-05** (P0) Deactivate with an upcoming paid booking, or an active unpaid hold → refused with the reason.
-- [ ] **PROF-06** (P0) Deactivate with no bookings in progress → logged out and cannot log in. Their old reviews show "Deleted user".
+- [ ] **PROF-05** (P0) Needs bookings. u1 tries to deactivate → refused with the reason (upcoming bookings).
+- [ ] **PROF-06** (P0) u5 deactivates the account → logged out and cannot log in. The review shows "Deleted user" and "Weekend in Dubai" is no longer public.
 
 ### Accounts and providers
 
-- [ ] **ADM-11** (P0) Suspend a traveler who is logged in → their next action fails and login says suspended. Reactivate → works again.
+- [ ] **ADM-11** (P0) Suspend u6 while u6 is logged in → the next action fails and login says suspended. Reactivate → works again.
 - [ ] **ADM-12** (P0) An admin row has no Suspend button. **[API]** Suspend an admin → 403.
-- [ ] **ADM-13** (P0) Reset a traveler's password → the temporary one is shown once, the old one fails, and a change is forced at login.
-- [ ] **ADM-14** (P0) Deactivate the hotel → gone from search, its page and new bookings. Confirmed bookings stay valid. Reactivate → back.
-- [ ] **ADM-15** (P0) The same for the airline.
+- [ ] **ADM-13** (P0) Reset the password of u7 → the temporary one is shown once, the old one fails, and a change is forced at login.
+- [ ] **ADM-14** (P0) Deactivate Nile Grand Hotel → gone from search, its page and new bookings. Confirmed bookings stay valid. Reactivate → back.
+- [ ] **ADM-15** (P0) The same for Nile Wings.
 - [ ] **ADM-16** (P1) Bookings page → names are right. Type, status, user and date filters work alone and together. From after To → error.
 
 ### Reports and hiding
 
-- [ ] **MOD-01** (P0) A traveler reports a post, a comment, a review and a public trip → four pending reports.
-- [ ] **MOD-02** (P1) Empty reason → rejected. Reporting the same thing twice → one report only.
-- [ ] **MOD-03** (P0) Dismiss one → the content stays. Hide one → the public cannot see it after the cache time, and the author is notified.
-- [ ] **MOD-04** (P0) Delete a reported post → the post and its comments are gone and the author is notified.
-- [ ] **MOD-05** (P0) As admin, use the direct **Hide** button on a post, a comment, a review and a trip → hidden after the cache time. Other roles never see the button.
+- [ ] **MOD-01** (P0) Admin > Reports → 4 pending: the post "Luxor in two days", the advertising comment, the "Too noisy" review and the trip "Paris weekend". A traveler reports one more → 5.
+- [ ] **MOD-02** (P1) Empty reason → rejected. u1 reports "Luxor in two days" again → still one report.
+- [ ] **MOD-03** (P0) Dismiss the report on "Paris weekend" → the trip stays. Hide the advertising comment → gone from "A week along the Nile" after the cache time, and u7 is notified.
+- [ ] **MOD-04** (P0) Delete "Luxor in two days" from its report → the post and its comments are gone and u7 is notified. `Luxor` search now finds 10.
+- [ ] **MOD-05** (P0) As admin, use the direct **Hide** button on "Luxor on a budget", the comment on "Packing light for Paris", a review and the trip "Dubai stopover" → hidden after the cache time. Other roles never see the button.
 - [ ] **MOD-06** (P1) Review the same report in two tabs → the second says it was already reviewed.
 - [ ] **MOD-07** (P1) **[API]** The author lists comments or reviews that include their own hidden one → they still get it, others do not.
-- [ ] **LOG-01** (P0) Audit logs → the actions from ADM-06, ADM-11, ADM-13 to ADM-15 and MOD-03 to MOD-05 are there, with the right admin and time.
+- [ ] **LOG-01** (P0) Audit logs → 5 seeded "moderator created" entries, plus your actions from ADM-06, ADM-11, ADM-13 to ADM-15 and MOD-03 to MOD-05, with the right admin and time.
 - [ ] **LOG-02** (P1) Filter by action, target and dates → correct. No password appears anywhere.
 
 ## Part 12. Permissions
@@ -344,10 +381,10 @@ For every "No", check that the page is blocked **and** that the API refuses: 401
 - [ ] **PERM-03** (P0) As a hotel moderator.
 - [ ] **PERM-04** (P0) As a flight moderator.
 - [ ] **PERM-05** (P0) As an admin.
-- [ ] **PERM-06** (P0) Traveler B opens A's hotel booking, flight booking, checkout, refund and e-ticket by URL → refused or not found, and none of A's data is visible.
+- [ ] **PERM-06** (P0) Needs bookings. u2 opens the hotel booking, flight booking, checkout, refund and e-ticket of u1 by URL → refused or not found, and none of the data of u1 is visible.
 - [ ] **PERM-07** (P0) **[API]** B cancels A's booking, or edits A's post, comment, review or trip → refused.
-- [ ] **PERM-08** (P0) **[API]** The hotel moderator edits the **second** hotel or its rooms, or reads its reservations → 403.
-- [ ] **PERM-09** (P0) **[API]** The flight moderator edits a flight of the **second** airline, or exports its passengers → 403.
+- [ ] **PERM-08** (P0) **[API]** m3 edits Garden City Inn or its rooms, or reads its reservations → 403.
+- [ ] **PERM-09** (P0) **[API]** m1 edits SK201 (Sky Delta), or exports its passengers → 403.
 - [ ] **PERM-10** (P0) **[API]** An admin or the flight moderator reads a flight booking → no passport number, birth date, email or phone.
 
 ## Part 13. Mobile, errors, accessibility
@@ -391,7 +428,7 @@ Nobody should test a part they built. The numbers are slots; put names next to t
 
 | Tester | Parts |
 |---|---|
-| 1 | 0 and 1, then helps with 8 |
+| 1 | 1, then helps with 8 |
 | 2 | 2 |
 | 3 | 3, and the admin half of 11 |
 | 4 | 4 |
@@ -402,7 +439,7 @@ Nobody should test a part they built. The numbers are slots; put names next to t
 | 9 | 10, and Profile in 11 |
 | 10 | 12 and 13 |
 
-Parts 0, 3, 4 and 5 go first, up to the point where a room and two flights can be booked.
+Run `seed:bookings` first. Then Part 3 goes before Parts 4 and 5, because they use its new moderators.
 
 ## Done when
 

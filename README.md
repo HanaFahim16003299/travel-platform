@@ -49,5 +49,8 @@ npm run start:dev
 ## Stripe Test Mode
 - In `backend/.env`, set your Stripe **Test mode** keys from the Stripe Dashboard (`sk_test_...` for `STRIPE_SECRET_KEY` and `whsec_...` for `STRIPE_WEBHOOK_SECRET`).
 - In `frontend/.env.local`, set only the Stripe **publishable** test key (`NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...`). Never put `sk_test_...` or `whsec_...` in the frontend.
-- To test webhooks locally against `POST /api/payments/webhook`, run `stripe listen --forward-to localhost:3000/api/payments/webhook` and copy the printed `whsec_...` secret into `backend/.env`.
+- Install the [Stripe CLI](https://docs.stripe.com/stripe-cli/install) once (Windows: `winget install --id Stripe.StripeCli`, then reopen the terminal).
+- To pay locally, start the backend with `npm run dev:stripe` instead of `npm run start:dev`. It also runs `stripe listen` for the account of your `STRIPE_SECRET_KEY`, so no `stripe login` is needed. Without this listener a payment stays "unconfirmed".
+- The first run stops and prints the `whsec_...` value to put in `STRIPE_WEBHOOK_SECRET`. Add it and run the command again.
+- If the backend is already running, `npm run stripe:listen` starts only the listener.
 - Use Stripe's standard test card (`4242 4242 4242 4242`, any future expiry, any 3-digit CVC) when testing checkout in Test Mode.

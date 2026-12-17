@@ -14,6 +14,8 @@
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
+    "stripe:listen": "node scripts/dev-stripe.mjs",
+    "dev:stripe": "node scripts/dev-stripe.mjs --with-backend",
     "seed:run": "tsc -p tsconfig.build.json --outDir dist-seed --incremental false && node dist-seed/seed/main.js",
     "seed": "npm run seed:run -- base",
     "seed:bookings": "npm run seed:run -- bookings",
