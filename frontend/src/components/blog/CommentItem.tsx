@@ -5,6 +5,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { AuthorLink } from '@/components/blog/AuthorLink';
+import { AdminHideButton } from '@/components/admin/AdminHideButton';
 import { ReportButton } from '@/components/blog/ReportButton';
 import { FormError, TextAreaField } from '@/components/itinerary/fields';
 import { Button } from '@/components/ui/Button';
@@ -116,7 +117,10 @@ export function CommentItem({ comment }: CommentItemProps) {
               </Button>
             </>
           ) : (
-            <ReportButton target="comments" id={comment._id} />
+            <>
+              <ReportButton target="comments" id={comment._id} />
+              <AdminHideButton type="comment" id={comment._id} />
+            </>
           )}
         </div>
       )}

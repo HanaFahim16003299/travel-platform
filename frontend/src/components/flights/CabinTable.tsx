@@ -61,7 +61,7 @@ export function CabinTable({
               cabin.availableSeats === 0 ||
               seatedPartySize > cabin.availableSeats;
             const reason =
-              unavailable ? 'Booking coming soon' : 'Book this cabin';
+              flightStatus !== 'scheduled' ? 'Not bookable' : 'Not enough seats';
 
             return (
               <tr

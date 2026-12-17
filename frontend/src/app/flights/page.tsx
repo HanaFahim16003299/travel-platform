@@ -4,14 +4,22 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { FlightSearchForm } from '@/components/flights/FlightSearchForm';
 import { FlightResults } from '@/components/flights/FlightResults';
+import { RoundTripSummary } from '@/components/flights/RoundTripSummary';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ApiError } from '@/lib/api';
-import { getAirline, getAirport, searchFlights, buildSearchHref } from '@/lib/flights';
+import {
+  buildSearchHref,
+  getAirline,
+  getAirport,
+  getFlight,
+  searchFlights,
+} from '@/lib/flights';
 import { firstValue, parsePage, parsePositiveInteger } from '@/lib/search-params';
 import type {
   Airline,
   Airport,
   CabinClass,
+  Flight,
   FlightSort,
   SortOrder,
 } from '@/types/flight';
@@ -35,6 +43,24 @@ interface SearchValues {
   sortBy: FlightSort;
   order: SortOrder;
   page: number;
+  // Round trip: the flights picked so far (kept in the URL so the page stays shareable).
+  outboundId: string;
+  returnId: string;
+}
+
+const MONGO_ID = /^[a-f\d]{24}$/i;
+
+// A picked flight is usually on the page already; if the user moved to another
+// results page, fetch it by id instead.
+async function findFlight(id: string, loaded: Flight[]): Promise<Flight | null> {
+  if (!id) return null;
+  const found = loaded.find((flight) => flight._id === id);
+  if (found) return found;
+  try {
+    return await getFlight(id);
+  } catch {
+    return null;
+  }
 }
 
 function positiveNumber(value: string | undefined, fallback: number): number {
@@ -67,7 +93,10 @@ async function FlightSearchResults({
   departureAirport: Airport;
   arrivalAirport: Airport;
 }) {
-  const href = (targetPage: number) =>
+  const href = (
+    targetPage: number,
+    selection: { outboundId: string; returnId: string } = values,
+  ) =>
     buildSearchHref({
       from: values.from,
       to: values.to,
@@ -82,6 +111,8 @@ async function FlightSearchResults({
       sortBy: values.sortBy,
       order: values.order,
       page: targetPage > 1 ? targetPage : undefined,
+      outboundId: selection.outboundId,
+      returnId: selection.returnId,
     });
 
   let result: Awaited<ReturnType<typeof searchFlights>> | null = null;
@@ -189,6 +220,10 @@ async function FlightSearchResults({
     );
 
     if (values.returnDate) {
+      const [outbound, inbound] = await Promise.all([
+        findFlight(values.outboundId, result.data),
+        findFlight(values.returnId, result.returnFlights ?? []),
+      ]);
       return (
         <div className="flex flex-col gap-8">
           <FlightResults
@@ -204,6 +239,9 @@ async function FlightSearchResults({
             adults={values.adults}
             childCount={values.children}
             infants={values.infants}
+            getSelectHref={(id) => href(values.page, { outboundId: id, returnId: values.returnId })}
+            selectLabel="Choose outbound"
+            selectedId={outbound?._id}
           />
           <FlightResults
             flights={result.returnFlights ?? []}
@@ -218,6 +256,21 @@ async function FlightSearchResults({
             adults={values.adults}
             childCount={values.children}
             infants={values.infants}
+            getSelectHref={(id) => href(values.page, { outboundId: values.outboundId, returnId: id })}
+            selectLabel="Choose return"
+            selectedId={inbound?._id}
+          />
+          {/* Last, and sticky: it stays at the bottom of the screen while the user scrolls the lists. */}
+          <RoundTripSummary
+            outbound={outbound}
+            inbound={inbound}
+            origin={departureAirport}
+            destination={arrivalAirport}
+            cabin={values.cabin}
+            adults={values.adults}
+            childCount={values.children}
+            infants={values.infants}
+            clearHref={href(values.page, { outboundId: '', returnId: '' })}
           />
         </div>
       );
@@ -273,6 +326,11 @@ export default async function FlightsPage({ searchParams }: PageProps<'/flights'
   const infants = infantsText ? infantsValue : 0;
   const minPriceValue = firstValue(params.minPrice);
   const maxPriceValue = firstValue(params.maxPrice);
+  // Ignore anything that is not a MongoDB id instead of failing the whole search.
+  const outboundParam = firstValue(params.outboundId);
+  const returnParam = firstValue(params.returnId);
+  const outboundId = returnDate && MONGO_ID.test(outboundParam) ? outboundParam : '';
+  const returnId = returnDate && MONGO_ID.test(returnParam) ? returnParam : '';
   const minPrice = minPriceValue ? positiveNumber(minPriceValue, -1) : undefined;
   const maxPrice = maxPriceValue ? positiveNumber(maxPriceValue, -1) : undefined;
 
@@ -290,6 +348,8 @@ export default async function FlightsPage({ searchParams }: PageProps<'/flights'
     sortBy,
     order,
     page,
+    outboundId,
+    returnId,
   };
 
   let departureAirport: Airport | null = null;
@@ -325,13 +385,12 @@ export default async function FlightsPage({ searchParams }: PageProps<'/flights'
     airportError = 'Minimum price cannot be above maximum price.';
   }
 
-  const airportIdPattern = /^[a-f\d]{24}$/i;
   if (!airportError && (from || to)) {
     if (!from || !to) {
       airportError = 'Choose both a departure and arrival airport.';
     } else if (from === to) {
       airportError = 'Departure and arrival airports must be different.';
-    } else if (!airportIdPattern.test(from) || !airportIdPattern.test(to)) {
+    } else if (!MONGO_ID.test(from) || !MONGO_ID.test(to)) {
       airportError = 'The airport values in the URL are not valid.';
     } else {
       try {

@@ -1,7 +1,9 @@
 // Flight search results: Mohamed Elhamy (FL1)
 import { FlightCard } from '@/components/flights/FlightCard';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { Pagination } from '@/components/ui/Pagination';
+// PageLinks, not the client Pagination: this is a Server Component and a function
+// prop (getHref) cannot be passed into a Client Component.
+import { PageLinks } from '@/components/ui/PageLinks';
 import type { Airline, Airport, Flight, FlightMeta } from '@/types/flight';
 
 interface FlightResultsProps {
@@ -17,6 +19,10 @@ interface FlightResultsProps {
   adults: number;
   childCount: number;
   infants: number;
+  // Round trip: how to pick a flight from this list, and which one is picked.
+  getSelectHref?: (flightId: string) => string;
+  selectLabel?: string;
+  selectedId?: string;
 }
 
 export function FlightResults({
@@ -32,6 +38,9 @@ export function FlightResults({
   adults,
   childCount,
   infants,
+  getSelectHref,
+  selectLabel,
+  selectedId,
 }: FlightResultsProps) {
   if (meta.total === 0) {
     return (
@@ -71,19 +80,16 @@ export function FlightResults({
                   adults={adults}
                   childCount={childCount}
                   infants={infants}
+                  selectHref={getSelectHref?.(flight._id)}
+                  selectLabel={selectLabel}
+                  selected={flight._id === selectedId}
                 />
               </li>
             );
           })}
         </ul>
       )}
-      <Pagination
-        page={meta.page}
-        totalPages={meta.totalPages}
-        total={meta.total}
-        limit={meta.limit}
-        getHref={getHref}
-      />
+      <PageLinks page={meta.page} totalPages={meta.totalPages} getHref={getHref} />
     </section>
   );
 }
